@@ -68,11 +68,12 @@ class Profile {
     this.inicio = 0,
     required this.duracion,
     required this.lugar,
+    List<String>? lugares,
     this.barra = false,
     this.paralelas = false,
     required this.actividad,
     this.lesiones = const [],
-  });
+  }) : _lugares = lugares; // ignore: prefer_initializing_formals
 
   final String nombre;
   final String sexo; // hombre | mujer
@@ -87,13 +88,22 @@ class Profile {
   final int dias; // 2–6
   final int inicio; // 0 = lunes … 6 = domingo
   final int duracion; // minutos
-  final String lugar; // gym | mancuernas | calistenia | corporal
+  final String lugar; // gym | mancuernas | calistenia | corporal (el primero de [lugares])
+
+  /// Todo lo que tienes para entrenar; puede combinar varios (p. ej. mancuernas y calistenia).
+  List<String> get lugares => _lugares ?? [lugar];
+  final List<String>? _lugares;
   final bool barra;
   final bool paralelas;
   final String actividad; // sedentaria | ligera | activa
   final List<String> lesiones;
 
   static double? _num(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v.replaceAll(',', '.')) : null);
+
+  static List<String>? _placesOf(Map<String, dynamic> j) {
+    final l = [for (final x in j['lugares'] as List? ?? const []) if (x is String) x];
+    return l.isEmpty ? null : l;
+  }
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
         nombre: j['nombre'] as String? ?? '',
@@ -109,7 +119,8 @@ class Profile {
         dias: (_num(j['dias']) ?? 3).toInt(),
         inicio: (_num(j['inicio']) ?? 0).toInt(),
         duracion: (_num(j['duracion']) ?? 60).toInt(),
-        lugar: j['lugar'] as String? ?? 'gym',
+        lugar: _placesOf(j)?.first ?? j['lugar'] as String? ?? 'gym',
+        lugares: _placesOf(j),
         barra: j['barra'] == true,
         paralelas: j['paralelas'] == true,
         actividad: j['actividad'] as String? ?? 'sedentaria',
@@ -131,6 +142,7 @@ class Profile {
         'inicio': inicio,
         'duracion': duracion,
         'lugar': lugar,
+        'lugares': lugares,
         'barra': barra,
         'paralelas': paralelas,
         'actividad': actividad,
@@ -152,6 +164,7 @@ class Profile {
         inicio: inicio,
         duracion: duracion,
         lugar: lugar,
+        lugares: lugares,
         barra: barra,
         paralelas: paralelas,
         actividad: actividad,
@@ -164,10 +177,13 @@ class Profile {
       nivel != o.nivel ||
       dias != o.dias ||
       duracion != o.duracion ||
-      lugar != o.lugar ||
+      lugares.join(',') != o.lugares.join(',') ||
       barra != o.barra ||
       paralelas != o.paralelas ||
       lesiones.join(',') != o.lesiones.join(',');
+
+  /// "Casa con mancuernas + Parque / calistenia".
+  String placesText(Map<String, String> labels) => lugares.map((l) => labels[l] ?? l).join(' + ');
 }
 
 /// Semana del ciclo (1–4) y número de ciclo (0, 1, 2…).
@@ -239,14 +255,42 @@ class Move {
   final String detail;
 }
 
+/// Un paso del calentamiento o de la vuelta a la calma, con su tiempo en el título.
+class RoutineStep {
+  const RoutineStep(this.title, this.detail, [this.moves = const []]);
+  final String title;
+  final String detail;
+  final List<Move> moves;
+}
+
+/// Calentamiento o vuelta a la calma: pasos seguidos; el del medio cambia según el día.
 class Routine {
-  const Routine({required this.general, required this.upper, required this.lower, required this.full});
+  const Routine({
+    required this.title,
+    required this.general,
+    required this.middle,
+    required this.upper,
+    required this.lower,
+    required this.full,
+    this.before,
+    this.after,
+  });
+  final String title;
   final String general;
+  final RoutineStep? before;
+  final String middle;
   final List<Move> upper;
   final List<Move> lower;
   final List<Move> full;
+  final RoutineStep? after;
 
   List<Move> forType(String type) => type == 'upper' ? upper : type == 'lower' ? lower : full;
+
+  List<RoutineStep> stepsFor(String type) => [
+        ?before,
+        RoutineStep(middle, '', forType(type)),
+        ?after,
+      ];
 }
 
 class Cardio {

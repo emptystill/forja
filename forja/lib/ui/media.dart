@@ -454,6 +454,27 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
 }
 
 /// Fila con muesca del ejercicio (calentamiento y estiramientos).
+/// Los pasos de un calentamiento o vuelta a la calma, cada uno con su tiempo.
+class RoutineSteps extends StatelessWidget {
+  const RoutineSteps(this.routine, this.type, {super.key, required this.exById});
+  final Routine routine;
+  final String type;
+  final Map<String, Exercise> exById;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(routine.general, style: kMutedSmall),
+        for (final s in routine.stepsFor(type)) ...[
+          const SizedBox(height: 14),
+          Text(s.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kAccent)),
+          if (s.detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(s.detail, style: kSmall)),
+          if (s.moves.isNotEmpty) const SizedBox(height: 10),
+          for (final m in s.moves) MoveTile(m, exById: exById),
+        ],
+        const SizedBox(height: 6),
+      ]);
+}
+
 class MoveTile extends StatelessWidget {
   const MoveTile(this.move, {super.key, required this.exById});
   final Move move;

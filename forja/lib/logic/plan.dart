@@ -158,14 +158,21 @@ int _slotsForDuration(int min, String level) {
   return level == 'principiante' ? math.min(n, 5) : n;
 }
 
+List<String> _equipmentOf(String lugar) => lugar == 'gym'
+    ? ['gym', 'mancuernas', 'corporal', 'barra', 'paralelas']
+    : lugar == 'mancuernas'
+        ? ['mancuernas', 'corporal']
+        : lugar == 'calistenia'
+            ? ['corporal', 'barra', 'paralelas']
+            : ['corporal'];
+
 List<String> allowedEquipment(Profile p) {
-  final eq = p.lugar == 'gym'
-      ? ['gym', 'mancuernas', 'corporal', 'barra', 'paralelas']
-      : p.lugar == 'mancuernas'
-          ? ['mancuernas', 'corporal']
-          : p.lugar == 'calistenia'
-              ? ['corporal', 'barra', 'paralelas']
-              : ['corporal'];
+  final eq = <String>[];
+  for (final l in p.lugares) {
+    for (final e in _equipmentOf(l)) {
+      if (!eq.contains(e)) eq.add(e);
+    }
+  }
   if (p.barra && !eq.contains('barra')) eq.add('barra');
   if (p.paralelas && !eq.contains('paralelas')) eq.add('paralelas');
   return eq;
@@ -200,18 +207,33 @@ class ExerciseDb {
         .toList();
     final byLevel = base.where((e) => e.lvl <= lvl).toList();
     var list = byLevel.isNotEmpty ? byLevel : base;
-    if (p.lugar == 'calistenia') {
+    final calis = p.lugares.contains('calistenia');
+    final withWeights = p.lugares.any((l) => l == 'gym' || l == 'mancuernas');
+    if (calis && !withWeights) {
       final outdoor = list.where((e) => !_homeOnly.contains(e.id)).toList();
       if (outdoor.isNotEmpty) list = outdoor;
-    } else if (p.lugar != 'corporal' && !const ['core', 'metabolico', 'acarreo'].contains(pattern)) {
+    } else if (!calis && p.lugar != 'corporal' && !const ['core', 'metabolico', 'acarreo'].contains(pattern)) {
       final loaded = list.where((e) => e.eq != 'corporal').toList();
       if (loaded.length >= 2) list = loaded;
     }
     final pref = _goalPref[p.objetivo] ?? const <String>[];
     final ordered = [...list.where((e) => pref.contains(e.id)), ...list.where((e) => !pref.contains(e.id))];
-    if (p.lugar != 'calistenia') return ordered;
+    if (!calis) return ordered;
     bool bars(Exercise e) => e.eq == 'barra' || e.eq == 'paralelas';
-    return [...ordered.where(bars), ...ordered.where((e) => !bars(e))];
+    if (!withWeights) return [...ordered.where(bars), ...ordered.where((e) => !bars(e))];
+    // Pesas y calistenia a la vez: se alternan, así cada día y cada ciclo mezclan las dos cosas
+    final weights = ordered.where((e) => e.eq != 'corporal' && !bars(e)).toList();
+    var body = [...ordered.where(bars), ...ordered.where((e) => e.eq == 'corporal')];
+    final real = body.where((e) => !_homeOnly.contains(e.id)).toList(); // con pesas no hace falta la mochila ni la toalla
+    if (real.isNotEmpty) body = real;
+    // Con pesas a mano, las variantes fáciles sin peso aportan poco: primero las más exigentes
+    body = [for (var l = 3; l >= 1; l--) ...body.where((e) => e.lvl == l), ...body.where((e) => e.lvl < 1 || e.lvl > 3)];
+    return [
+      for (var i = 0; i < math.max(weights.length, body.length); i++) ...[
+        if (i < weights.length) weights[i],
+        if (i < body.length) body[i],
+      ],
+    ];
   }
 
   List<String> _buildSlots(_Tpl tpl, Profile p, int di, int maxSlots) {
@@ -317,7 +339,7 @@ class ExerciseDb {
         deload: !beginner && cycle.week == 4,
       ),
       days: days,
-      warmup: kWarmup,
+      warmup: warmupFor(p),
       cooldown: kCooldown,
       cardio: cardioFor(p),
       progression: progressionFor(p),
@@ -384,36 +406,69 @@ class ExerciseDb {
   }
 }
 
-const _approach = Move(null, 'Series de aproximación', '1–2 series del primer ejercicio con poco peso');
+// ---------- Calentamiento y vuelta a la calma ----------
+// Tres pasos con su tiempo, para que sumen lo que dice el título (unos 10 min y unos 5 min).
 
-const kWarmup = Routine(
-  general: '5–8 min de cardio suave (bici, caminar rápido, elíptica) hasta empezar a sudar un poco.',
-  upper: [
-    Move('circulos_brazos', 'Círculos de brazos', '20 s hacia delante y 20 s hacia atrás'),
-    Move('retraccion_escapulas', 'Retracciones de escápula', '10 repeticiones lentas'),
-    Move('flexiones_inclinadas', 'Flexiones inclinadas suaves', '8–10 repeticiones'),
-    _approach,
-  ],
-  lower: [
-    Move('sentadilla_corporal', 'Sentadillas sin peso, lentas', '10 repeticiones'),
-    Move('balanceo_pierna', 'Balanceos de pierna', '10 por lado (adelante/atrás y de lado)'),
-    Move('puente_gluteo', 'Puente de glúteo', '10 repeticiones'),
-    Move('movilidad_tobillo', 'Movilidad de tobillo: rodilla a la pared', '8 por lado'),
-    _approach,
-  ],
-  full: [
-    Move('sentadilla_corporal', 'Sentadillas sin peso', '10 repeticiones'),
-    Move('circulos_brazos', 'Círculos de brazos', '20 s'),
-    Move('puente_gluteo', 'Puente de glúteo', '10 repeticiones'),
-    Move('gato_vaca', 'Gato-vaca para la columna', '8 repeticiones'),
-    _approach,
-  ],
-);
+const _warmUpper = [
+  Move('circulos_brazos', 'Círculos de brazos', '20 s hacia delante y 20 s hacia atrás'),
+  Move('retraccion_escapulas', 'Retracciones de escápula', '10 repeticiones lentas'),
+  Move('flexiones_inclinadas', 'Flexiones inclinadas suaves', '8 repeticiones'),
+];
+const _warmLower = [
+  Move('sentadilla_corporal', 'Sentadillas sin peso, lentas', '10 repeticiones'),
+  Move('balanceo_pierna', 'Balanceos de pierna', '10 por lado'),
+  Move('puente_gluteo', 'Puente de glúteo', '10 repeticiones'),
+  Move('movilidad_tobillo', 'Movilidad de tobillo: rodilla a la pared', '8 por lado'),
+];
+const _warmFull = [
+  Move('sentadilla_corporal', 'Sentadillas sin peso', '10 repeticiones'),
+  Move('circulos_brazos', 'Círculos de brazos', '20 s'),
+  Move('puente_gluteo', 'Puente de glúteo', '10 repeticiones'),
+  Move('gato_vaca', 'Gato-vaca para la columna', '8 repeticiones'),
+];
 
-const _nino = Move('postura_nino', 'Postura del niño', '30–45 s respirando lento');
+Routine warmupFor(Profile p) {
+  final lowImpact = avoidTags(p).contains('impacto');
+  final RoutineStep cardio;
+  if (p.lugares.contains('gym')) {
+    cardio = const RoutineStep(
+      '1 · Cardio suave · 4 min',
+      'Elige solo uno: bici estática, elíptica o caminar rápido en la cinta. Ritmo cómodo: puedes hablar sin ahogarte.',
+    );
+  } else {
+    cardio = RoutineStep(
+      '1 · Cardio suave · 4 min',
+      lowImpact
+          ? 'Elige solo uno: marcha con rodillas altas o caminar rápido. Ritmo cómodo: puedes hablar sin ahogarte.'
+          : 'Elige solo uno: marcha con rodillas altas, saltos de tijera suaves o trotar en el sitio. Ritmo cómodo: puedes hablar sin ahogarte.',
+      [
+        const Move('marcha_rodillas', 'Marcha con rodillas altas', 'Opción sin impacto'),
+        if (!lowImpact) const Move('saltos_tijera', 'Saltos de tijera suaves', 'Opción más activa'),
+      ],
+    );
+  }
+  return Routine(
+    title: '🔥 Calentamiento · unos 10 min',
+    general: 'Haz los 3 pasos seguidos, en este orden. Con eso basta: no hace falta alargarlo.',
+    before: cardio,
+    middle: '2 · Movilidad · unos 3 min (una sola vuelta)',
+    upper: _warmUpper,
+    lower: _warmLower,
+    full: _warmFull,
+    after: const RoutineStep(
+      '3 · Series de aproximación · 2–3 min',
+      '1–2 series del primer ejercicio con poco peso (o una variante más fácil si es sin peso), pocas repeticiones y sin cansarte. Luego empieza tu rutina.',
+    ),
+  );
+}
+
+const _nino = Move('postura_nino', 'Postura del niño', '30 s respirando lento');
 
 const kCooldown = Routine(
-  general: '3–5 min caminando suave para bajar las pulsaciones. Estira sin rebotes: tensión suave, nunca dolor.',
+  title: '🧘 Vuelta a la calma · unos 5 min',
+  general: 'Al terminar, 2 pasos seguidos. Estira sin rebotes: tensión suave, nunca dolor.',
+  before: RoutineStep('1 · Caminar suave · 1–2 min', 'Hasta que la respiración vuelva a la normalidad.'),
+  middle: '2 · Estiramientos · unos 3 min',
   upper: [
     Move('estiramiento_pecho', 'Pecho en la pared', '30 s por lado'),
     Move('estiramiento_lateral', 'Estiramiento lateral', '20 s por lado'),
@@ -423,7 +478,6 @@ const kCooldown = Routine(
     Move('estiramiento_cuadriceps', 'Cuádriceps de pie', '30 s por pierna'),
     Move('estiramiento_isquios', 'Isquiotibiales sentado', '30 s'),
     Move('estiramiento_gemelo', 'Gemelo en la pared', '30 s por pierna'),
-    _nino,
   ],
   full: [
     Move('estiramiento_cuadriceps', 'Cuádriceps de pie', '30 s por pierna'),

@@ -367,12 +367,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 child: Fold(
-                  title: const Text('🧘 Ahora estira 5 minutos', style: TextStyle(fontWeight: FontWeight.w700)),
-                  children: [
-                    Text(plan.cooldown.general, style: kMutedSmall),
-                    const SizedBox(height: 10),
-                    for (final m in plan.cooldown.forType(r.dayType)) MoveTile(m, exById: store.db.byId),
-                  ],
+                  title: Text('Ahora: ${plan.cooldown.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  children: [RoutineSteps(plan.cooldown, r.dayType, exById: store.db.byId)],
                 ),
               ),
             const SizedBox(height: 8),

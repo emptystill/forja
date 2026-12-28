@@ -75,7 +75,8 @@ class _ProfileFormState extends State<ProfileForm> {
   final _cuello = TextEditingController();
   final _cadera = TextEditingController();
   String? sexo, objetivo;
-  String nivel = 'principiante', lugar = 'gym', actividad = 'sedentaria';
+  String nivel = 'principiante', actividad = 'sedentaria';
+  final lugares = <String>{'gym'};
   int dias = 3, inicio = 0, duracion = 60;
   bool barra = false, paralelas = false;
   final lesiones = <String>{};
@@ -98,7 +99,9 @@ class _ProfileFormState extends State<ProfileForm> {
       sexo = p.sexo;
       objetivo = p.objetivo;
       nivel = p.nivel;
-      lugar = p.lugar;
+      lugares
+        ..clear()
+        ..addAll(p.lugares);
       actividad = p.actividad;
       dias = p.dias;
       inicio = p.inicio;
@@ -113,6 +116,23 @@ class _ProfileFormState extends State<ProfileForm> {
   }
 
   double? _n(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+
+  /// En el orden del formulario, para que el plan no dependa del orden en que se tocaron.
+  List<String> get _places => [for (final l in const ['gym', 'mancuernas', 'calistenia', 'corporal']) if (lugares.contains(l)) l];
+
+  void _togglePlace(String l) => setState(() {
+        if (lugares.contains(l)) {
+          if (lugares.length > 1) lugares.remove(l); // siempre queda al menos uno
+        } else if (l == 'corporal') {
+          lugares
+            ..clear()
+            ..add(l); // "Sin equipo" no se combina con lo demás
+        } else {
+          lugares
+            ..remove('corporal')
+            ..add(l);
+        }
+      });
 
   Profile? _read() {
     final edad = _n(_edad), altura = _n(_altura), peso = _n(_peso);
@@ -131,7 +151,8 @@ class _ProfileFormState extends State<ProfileForm> {
       dias: dias,
       inicio: inicio,
       duracion: duracion,
-      lugar: lugar,
+      lugar: _places.first,
+      lugares: _places,
       barra: barra,
       paralelas: paralelas,
       actividad: actividad,
@@ -252,12 +273,16 @@ class _ProfileFormState extends State<ProfileForm> {
               _q('Tiempo por sesión',
                   Seg(options: const [(30, '30 min'), (45, '45 min'), (60, '60 min'), (75, '75+ min')], value: duracion, onChanged: (v) => setState(() => duracion = v))),
               _q(
-                  '¿Dónde entrenas?',
-                  Seg(
-                    options: const [('gym', 'Gimnasio'), ('mancuernas', 'Casa con mancuernas'), ('calistenia', 'Parque / calistenia'), ('corporal', 'Sin equipo')],
-                    value: lugar,
-                    onChanged: (v) => setState(() => lugar = v),
-                  )),
+                '¿Con qué entrenas?',
+                Seg<String>(
+                  options: const [('gym', 'Gimnasio'), ('mancuernas', 'Casa con mancuernas'), ('calistenia', 'Parque / calistenia'), ('corporal', 'Sin equipo')],
+                  value: null,
+                  isSelected: lugares.contains,
+                  onChanged: _togglePlace,
+                ),
+                help: 'Puedes marcar varios. Con mancuernas y calistenia a la vez, la rutina alterna ejercicios con pesas y con barra o paralelas.',
+              ),
+              if (!lugares.contains('gym') && !lugares.contains('calistenia')) ...[
               CheckboxListTile(
                 value: barra,
                 onChanged: (v) => setState(() => barra = v == true),
@@ -272,6 +297,7 @@ class _ProfileFormState extends State<ProfileForm> {
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
               ),
+              ],
               const SizedBox(height: 8),
               _q(
                   'Actividad fuera del gym',

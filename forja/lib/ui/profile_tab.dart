@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../logic/plan.dart';
 import '../logic/training.dart';
 import '../state/store.dart';
+import '../state/updater.dart';
 import '../version.dart';
 import 'common.dart';
 
@@ -111,7 +112,7 @@ class ProfileTab extends StatelessWidget {
               Tag(kLabels['nivel']![p.nivel]!, color: kCyan),
               Tag('${p.dias} días', color: kCyan),
               Tag('${p.duracion >= 75 ? '75+' : p.duracion} min', color: kCyan),
-              Tag(kLabels['lugar']![p.lugar]!, color: kCyan),
+              Tag(p.placesText(kLabels['lugar']!), color: kCyan),
               if (p.lesiones.isNotEmpty) Tag('Cuidado: ${p.lesiones.join(', ')}', color: kWarn),
             ]),
           ]),
@@ -137,6 +138,8 @@ class ProfileTab extends StatelessWidget {
             ]),
           ]),
         ),
+        const SectionTitle('🔄 Actualizaciones'),
+        const UpdateCard(),
         const SectionTitle('Tus datos'),
         SoftButton(
           danger: true,
@@ -156,6 +159,62 @@ class ProfileTab extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+}
+
+/// Versión instalada y, si la hay, la nueva para descargar e instalar.
+class UpdateCard extends StatelessWidget {
+  const UpdateCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Updater.instance;
+    return ListenableBuilder(
+      listenable: u,
+      builder: (context, _) {
+        final info = u.available;
+        return Panel(
+          border: info != null ? kAccent.withValues(alpha: .6) : null,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (info == null) ...[
+              Text('Tienes la versión $kVersion.', style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(
+                u.checking ? 'Buscando…' : (u.checked ? '✓ Es la más reciente.' : 'Forja revisa sola si hay una versión nueva cada vez que la abres.'),
+                style: TextStyle(color: u.checked && !u.checking ? kOk : kMuted, fontSize: 13.5),
+              ),
+              const SizedBox(height: 12),
+              SoftButton(icon: Icons.refresh, label: 'Buscar actualización', onPressed: u.checking ? null : () => u.check()),
+            ] else ...[
+              Text('Hay una versión nueva: ${info.version}', style: kH3),
+              Text('Tienes la $kVersion. Tus datos se conservan al actualizar.', style: kMutedSmall),
+              if (info.notes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(info.notes, style: kSmall),
+              ],
+              const SizedBox(height: 12),
+              if (u.downloading) ...[
+                LinearProgressIndicator(value: u.progress, minHeight: 6, borderRadius: BorderRadius.circular(3)),
+                const SizedBox(height: 6),
+                Text(u.progress == null ? 'Descargando…' : 'Descargando… ${(u.progress! * 100).round()} %', style: kMutedSmall),
+              ] else
+                GradButton(
+                  icon: Icons.system_update,
+                  label: 'Actualizar (${(info.size / 1048576).round()} MB)',
+                  onPressed: () async {
+                    final msg = await u.install();
+                    if (msg != null && context.mounted) toast(context, msg);
+                  },
+                ),
+            ],
+            if (u.error != null) ...[
+              const SizedBox(height: 8),
+              Text(u.error!, style: const TextStyle(color: kWarn, fontSize: 13.5)),
+            ],
+          ]),
+        );
+      },
     );
   }
 }

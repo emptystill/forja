@@ -254,9 +254,12 @@ class Fold extends StatelessWidget {
 
 /// Selector de opciones en botones (los "seg" de la web).
 class Seg<T> extends StatelessWidget {
-  const Seg({super.key, required this.options, required this.value, required this.onChanged});
+  const Seg({super.key, required this.options, required this.value, required this.onChanged, this.isSelected});
   final List<(T, String)> options;
   final T? value;
+
+  /// Para elegir varias opciones a la vez (si no, solo la de [value]).
+  final bool Function(T)? isSelected;
   final ValueChanged<T> onChanged;
   @override
   Widget build(BuildContext context) => Wrap(
@@ -264,22 +267,24 @@ class Seg<T> extends StatelessWidget {
         runSpacing: 8,
         children: [
           for (final (v, l) in options)
-            ChoiceChip(
+            if (isSelected?.call(v) ?? v == value) _chip(v, l, true) else _chip(v, l, false),
+        ],
+      );
+
+  Widget _chip(T v, String l, bool on) => ChoiceChip(
               label: Text(l),
-              selected: v == value,
+              selected: on,
               onSelected: (_) {
                 HapticFeedback.selectionClick();
                 onChanged(v);
               },
               showCheckmark: false,
-              labelStyle: TextStyle(color: v == value ? Colors.white : kText, fontWeight: FontWeight.w600),
+              labelStyle: TextStyle(color: on ? Colors.white : kText, fontWeight: FontWeight.w600),
               selectedColor: const Color(0xFF6D4AFF),
               backgroundColor: kSurface2,
-              side: BorderSide(color: v == value ? Colors.transparent : kBorder),
+              side: BorderSide(color: on ? Colors.transparent : kBorder),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-        ],
-      );
+            );
 }
 
 class Stat extends StatelessWidget {

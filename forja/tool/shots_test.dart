@@ -81,7 +81,8 @@ void main() {
       nivel: 'intermedio',
       dias: 4,
       duracion: 60,
-      lugar: 'gym',
+      lugar: 'mancuernas',
+      lugares: ['mancuernas', 'calistenia'],
       actividad: 'ligera',
     ));
     // Algo de historia para que Progreso tenga datos
@@ -123,11 +124,31 @@ void main() {
       await tester.tap(find.text(tab).last);
       await settle(tester);
       await shot(tester, name);
-      if (tab != 'Perfil') {
+      if (tab == 'Perfil') {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+        await shot(tester, '9b-perfil');
+      } else {
         await tester.drag(find.byType(ListView).first, const Offset(0, -1400));
         await shot(tester, '${name.substring(0, 1)}b-${name.substring(2)}');
       }
     }
+    // Calentamiento abierto
+    await tester.tap(find.text('Rutina').last);
+    await settle(tester);
+    await tester.scrollUntilVisible(find.textContaining('Calentamiento'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.textContaining('Calentamiento'));
+    await settle(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+    await shot(tester, '1c-calentamiento');
+    // Formulario: equipo
+    await tester.tap(find.text('Perfil').last);
+    await settle(tester);
+    await tester.tap(find.text('Editar perfil y plan'));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('¿Con qué entrenas?'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text("Días por semana"));
+    await settle(tester);
+    await shot(tester, '9c-equipo');
     await store.flush();
   });
 }

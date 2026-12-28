@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'logic/plan.dart';
 import 'state/store.dart';
+import 'state/updater.dart';
 import 'ui/common.dart';
 import 'ui/food_tab.dart';
 import 'ui/media.dart';
@@ -134,6 +135,16 @@ class _ShellState extends State<Shell> {
 
   Store get store => widget.store;
 
+  @override
+  void initState() {
+    super.initState();
+    // Al abrir la app, mira en GitHub si hay una versión nueva (sin avisar si no hay conexión)
+    Updater.instance.check(quiet: true).then((_) {
+      final v = Updater.instance.available;
+      if (v != null && mounted) toast(context, '🔄 Hay una versión nueva de Forja (${v.version}). Mírala en Perfil.');
+    });
+  }
+
   void _go(int i) {
     setState(() => _i = i);
     store.s['tab'] = _tabs[i];
@@ -180,11 +191,18 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _i,
         onDestinationSelected: _go,
-        destinations: const [
+        destinations: [
           NavigationDestination(icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: 'Rutina'),
           NavigationDestination(icon: Icon(Icons.restaurant_outlined), selectedIcon: Icon(Icons.restaurant), label: 'Comida'),
           NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Progreso'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Perfil'),
+          NavigationDestination(
+            icon: ListenableBuilder(
+              listenable: Updater.instance,
+              builder: (_, _) => Badge(isLabelVisible: Updater.instance.available != null, child: const Icon(Icons.person_outline)),
+            ),
+            selectedIcon: const Icon(Icons.person),
+            label: 'Perfil',
+          ),
         ],
       ),
     );

@@ -183,12 +183,8 @@ class TrainTab extends StatelessWidget {
         Panel(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           child: Fold(
-            title: const Text('🔥 Calentamiento (8–10 min)', style: TextStyle(fontWeight: FontWeight.w700)),
-            children: [
-              Text(plan.warmup.general, style: kMutedSmall),
-              const SizedBox(height: 10),
-              for (final m in plan.warmup.forType(day.type)) MoveTile(m, exById: store.db.byId),
-            ],
+            title: Text(plan.warmup.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            children: [RoutineSteps(plan.warmup, day.type, exById: store.db.byId)],
           ),
         ),
         for (var i = 0; i < day.exercises.length; i++)
@@ -203,12 +199,8 @@ class TrainTab extends StatelessWidget {
         Panel(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           child: Fold(
-            title: const Text('🧘 Vuelta a la calma (5 min)', style: TextStyle(fontWeight: FontWeight.w700)),
-            children: [
-              Text(plan.cooldown.general, style: kMutedSmall),
-              const SizedBox(height: 10),
-              for (final m in plan.cooldown.forType(day.type)) MoveTile(m, exById: store.db.byId),
-            ],
+            title: Text(plan.cooldown.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            children: [RoutineSteps(plan.cooldown, day.type, exById: store.db.byId)],
           ),
         ),
         SoftButton(
@@ -551,7 +543,7 @@ class PlanInfoPage extends StatelessWidget {
               Wrap(spacing: 6, runSpacing: 6, children: [
                 Tag(plan.styleName),
                 Tag(kLabels['nivel']![p.nivel]!, color: kCyan),
-                Tag(kLabels['lugar']![p.lugar]!, color: kCyan),
+                Tag(p.placesText(kLabels['lugar']!), color: kCyan),
                 Tag('${p.duracion >= 75 ? '75+' : p.duracion} min', color: kCyan),
               ]),
             ]),
