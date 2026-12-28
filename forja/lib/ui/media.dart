@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -330,6 +331,72 @@ class FigurePainter extends CustomPainter {
   bool shouldRepaint(FigurePainter old) => old.time != time || old.fig != fig;
 }
 
+// ---------- Miniaturas 3D (tiras de fotogramas hechas con tool/miniaturas3d.js) ----------
+
+class Mini3D {
+  static int w = 240, h = 160, cols = 8;
+  static Map<String, (int, int)> figs = {};
+  static final _images = <String, ui.Image>{};
+  static final _pending = <String, Future<ui.Image?>>{};
+
+  static Future<void> load() async {
+    try {
+      final j = jsonDecode(await rootBundle.loadString('assets/fig3d/mini.json')) as Map<String, dynamic>;
+      w = (j['w'] as num).toInt();
+      h = (j['h'] as num).toInt();
+      cols = (j['cols'] as num).toInt();
+      figs = {
+        for (final e in (j['figs'] as Map<String, dynamic>).entries)
+          e.key: (((e.value as List)[0] as num).toInt(), ((e.value as List)[1] as num).toInt()),
+      };
+    } catch (_) {
+      figs = {};
+    }
+  }
+
+  static bool has(String id) => figs.containsKey(id);
+  static ui.Image? cached(String id) => _images[id];
+
+  static Future<ui.Image?> image(String id) => _pending[id] ??= () async {
+        try {
+          final data = await rootBundle.load('assets/fig3d/mini/$id.webp');
+          final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+          final img = (await codec.getNextFrame()).image;
+          return _images[id] = img;
+        } catch (_) {
+          return null;
+        }
+      }();
+}
+
+/// Dibuja el fotograma de la tira que toca en el instante [time], recortado para llenar el hueco.
+class _MiniPainter extends CustomPainter {
+  _MiniPainter(this.img, this.id, this.time);
+  final ui.Image img;
+  final String id;
+  final double time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (n, fps) = Mini3D.figs[id]!;
+    final i = (time * fps).floor() % n;
+    final fw = Mini3D.w.toDouble(), fh = Mini3D.h.toDouble();
+    var src = Rect.fromLTWH((i % Mini3D.cols) * fw, (i ~/ Mini3D.cols) * fh, fw, fh);
+    final r = size.width / size.height;
+    if (r < fw / fh) {
+      final cw = fh * r;
+      src = Rect.fromLTWH(src.left + (fw - cw) / 2, src.top, cw, fh);
+    } else {
+      final ch = fw / r;
+      src = Rect.fromLTWH(src.left, src.top + (fh - ch) / 2, fw, ch);
+    }
+    canvas.drawImageRect(img, src, Offset.zero & size, Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(_MiniPainter old) => old.time != time || old.img != img || old.id != id;
+}
+
 // ---------- Foto, figura o icono ----------
 
 const _patternIcon = {
@@ -367,10 +434,20 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
 
   Figure? get _fig => widget.img ? null : Figure.all[widget.id];
 
+  ui.Image? _mini;
+
   @override
   void initState() {
     super.initState();
     if (widget.img || _fig != null) _c.forward();
+    if (_fig != null && Mini3D.has(widget.id)) {
+      _mini = Mini3D.cached(widget.id);
+      if (_mini == null) {
+        Mini3D.image(widget.id).then((img) {
+          if (mounted && img != null) setState(() => _mini = img);
+        });
+      }
+    }
   }
 
   @override
@@ -433,11 +510,13 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
       child = Container(
         color: const Color(0xFF151A24),
         child: Stack(fit: StackFit.expand, children: [
-          // La figura 2D se ve mientras carga el 3D, o si el teléfono no puede con él
+          // La miniatura 3D (o, si no está, la figura 2D) se ve mientras carga el 3D, o si el teléfono no puede con él
           if (!_ready3d || !_use3d)
             AnimatedBuilder(
               animation: _c,
-              builder: (context, _) => CustomPaint(painter: FigurePainter(f, _paused ? _base : _time)),
+              builder: (context, _) => CustomPaint(
+                painter: _mini != null ? _MiniPainter(_mini!, widget.id, _paused ? _base : _time) : FigurePainter(f, _paused ? _base : _time),
+              ),
             ),
           if (_use3d)
             IgnorePointer(

@@ -41,6 +41,9 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
         <!-- Abrir los videos de técnica (YouTube o el navegador) -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

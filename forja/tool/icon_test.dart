@@ -1,6 +1,7 @@
-// Dibuja el icono de Forja (llama blanca sobre el degradado brasa de la app) y lo
+// Dibuja el icono de Forja (yunque blanco con chispas brasa sobre fondo oscuro) y lo
 // exporta en todos los tamaños de Android:
 //   flutter test tool/icon_test.dart
+// (Antes era una llama blanca sobre degradado naranja: se parecía demasiado a Tinder.)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,37 +9,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _res = 'android/app/src/main/res';
+const _ember = [Color(0xFFFF4D1F), Color(0xFFFF7A2F), Color(0xFFFFB020)];
 
-/// Llama en un lienzo de 100×100 (centrada).
-Path flame() {
-  final p = Path()
-    ..moveTo(50, 8)
-    ..cubicTo(56, 24, 74, 34, 76, 56)
-    ..cubicTo(78, 76, 64, 92, 50, 92)
-    ..cubicTo(34, 92, 22, 80, 22, 63)
-    ..cubicTo(22, 50, 30, 42, 36, 36)
-    ..cubicTo(36, 46, 40, 52, 46, 54)
-    ..cubicTo(42, 38, 46, 22, 50, 8)
-    ..close();
-  return p;
-}
-
-/// Hueco interior de la llama (la "chispa" del centro).
-Path core() => Path()
-  ..moveTo(52, 52)
-  ..cubicTo(56, 62, 64, 66, 63, 76)
-  ..cubicTo(62, 84, 56, 88, 50, 88)
-  ..cubicTo(43, 88, 37, 83, 37, 75)
-  ..cubicTo(37, 68, 42, 64, 46, 62)
-  ..cubicTo(46, 68, 48, 71, 51, 72)
-  ..cubicTo(49, 64, 50, 58, 52, 52)
+/// Yunque en un lienzo de 100×100 (centrado con las chispas).
+Path anvil() => Path()
+  ..moveTo(12, 40)
+  ..lineTo(88, 40)
+  ..lineTo(88, 51)
+  ..lineTo(72, 51)
+  ..cubicTo(64, 53, 61, 59, 61, 66)
+  ..lineTo(66, 70)
+  ..lineTo(73, 70)
+  ..lineTo(73, 80)
+  ..lineTo(27, 80)
+  ..lineTo(27, 70)
+  ..lineTo(34, 70)
+  ..lineTo(39, 66)
+  ..cubicTo(39, 59, 37, 54, 30, 51)
+  ..lineTo(26, 51)
+  ..cubicTo(18, 50, 12, 46, 12, 40)
   ..close();
 
-void paintGradient(Canvas c, double s, {double radius = 0}) {
+/// Chispas que saltan del yunque (segmentos).
+const sparks = [(Offset(50, 32), Offset(44, 16)), (Offset(56, 32), Offset(66, 14)), (Offset(62, 34), Offset(78, 24))];
+
+Paint emberPaint(Rect r) => Paint()..shader = const LinearGradient(colors: _ember, begin: Alignment.bottomLeft, end: Alignment.topRight).createShader(r);
+
+void paintBackground(Canvas c, double s, {double radius = 0}) {
   final r = Rect.fromLTWH(0, 0, s, s);
   final paint = Paint()
     ..shader = const LinearGradient(
-      colors: [Color(0xFFFF4D1F), Color(0xFFFF7A2F), Color(0xFFFFB020)],
+      colors: [Color(0xFF262B38), Color(0xFF11141B)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ).createShader(r);
@@ -49,18 +50,28 @@ void paintGradient(Canvas c, double s, {double radius = 0}) {
   }
 }
 
-/// La llama ocupando `frac` del lado, centrada.
-void paintFlame(Canvas c, double s, double frac, {Color color = Colors.white, bool hollow = true}) {
+/// El yunque con sus chispas ocupando `frac` del lado, centrado. `mono`: todo blanco (icono temático).
+void paintAnvil(Canvas c, double s, double frac, {bool mono = false}) {
   c.save();
   final k = s * frac / 100;
   c.translate((s - 100 * k) / 2, (s - 100 * k) / 2);
   c.scale(k);
-  final shadow = Paint()
-    ..color = const Color(0x40000000)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-  if (hollow) c.drawPath(flame().shift(const Offset(0, 2)), shadow);
-  c.drawPath(flame(), Paint()..color = color);
-  if (hollow) c.drawPath(core(), Paint()..color = const Color(0xFFE8430F).withValues(alpha: .9));
+  final sp = (mono ? (Paint()..color = Colors.white) : emberPaint(const Rect.fromLTWH(40, 12, 40, 24)))
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 4.5
+    ..strokeCap = StrokeCap.round;
+  for (final (a, b) in sparks) {
+    c.drawLine(a, b, sp);
+  }
+  if (!mono) {
+    c.drawPath(
+        anvil().shift(const Offset(0, 2)),
+        Paint()
+          ..color = const Color(0x55000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5));
+  }
+  c.drawPath(anvil(), Paint()..color = Colors.white);
+  if (!mono) c.drawRect(const Rect.fromLTWH(12, 40, 76, 4), emberPaint(const Rect.fromLTWH(12, 40, 76, 4)));
   c.restore();
 }
 
@@ -80,16 +91,16 @@ void main() {
     const legacy = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192};
     for (final e in legacy.entries) {
       final s = e.value;
-      // Icono clásico: cuadrado redondeado con la llama
+      // Icono clásico: cuadrado redondeado con el yunque
       await png('$_res/mipmap-${e.key}/ic_launcher.png', s, (c, d) {
-        paintGradient(c, d, radius: d * .22);
-        paintFlame(c, d, .66);
+        paintBackground(c, d, radius: d * .22);
+        paintAnvil(c, d, .74);
       });
-      // Icono adaptable (108 dp): fondo y llama dentro de la zona segura (66 %)
+      // Icono adaptable (108 dp): fondo y yunque dentro de la zona segura (66 %)
       final a = (s * 108 / 48).round();
-      await png('$_res/mipmap-${e.key}/ic_launcher_background.png', a, (c, d) => paintGradient(c, d));
-      await png('$_res/mipmap-${e.key}/ic_launcher_foreground.png', a, (c, d) => paintFlame(c, d, .46));
-      await png('$_res/mipmap-${e.key}/ic_launcher_monochrome.png', a, (c, d) => paintFlame(c, d, .46, hollow: false));
+      await png('$_res/mipmap-${e.key}/ic_launcher_background.png', a, (c, d) => paintBackground(c, d));
+      await png('$_res/mipmap-${e.key}/ic_launcher_foreground.png', a, (c, d) => paintAnvil(c, d, .56));
+      await png('$_res/mipmap-${e.key}/ic_launcher_monochrome.png', a, (c, d) => paintAnvil(c, d, .56, mono: true));
     }
     File('$_res/mipmap-anydpi-v26/ic_launcher.xml')
       ..createSync(recursive: true)
@@ -100,10 +111,15 @@ void main() {
     <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>
 </adaptive-icon>
 ''');
-    // Vista previa grande para revisarlo
+    // Vistas previas grandes para revisarlo: cuadrado redondeado y recortado en círculo
     await png('build/icon_preview.png', 512, (c, d) {
-      paintGradient(c, d, radius: d * .22);
-      paintFlame(c, d, .66);
+      paintBackground(c, d, radius: d * .22);
+      paintAnvil(c, d, .74);
+    });
+    await png('build/icon_round_preview.png', 432, (c, d) {
+      c.clipPath(Path()..addOval(Rect.fromLTWH(0, 0, d, d)));
+      paintBackground(c, d);
+      paintAnvil(c, d, .56);
     });
   });
 }

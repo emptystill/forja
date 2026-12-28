@@ -441,7 +441,15 @@ Future<bool> confirm(BuildContext context, String text, {String ok = 'Sí', Stri
   return r == true;
 }
 
-Future<void> openUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+/// Abre un enlace (el video del ejercicio) en una pestaña del navegador sobre Forja:
+/// con ✕ o atrás se vuelve a la app (la app de YouTube aparte dejaba al usuario allí).
+Future<void> openUrl(String url) async {
+  final uri = Uri.parse(url);
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return;
+  } catch (_) {}
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+}
 
 String videoUrlFor(String name) => 'https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent('$name técnica correcta')}';
 

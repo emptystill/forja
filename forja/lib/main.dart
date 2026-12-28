@@ -19,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = ExerciseDb.fromJson(jsonDecode(await rootBundle.loadString('assets/data/exercises.json')) as Map<String, dynamic>);
   await Figure.load();
+  await Mini3D.load();
   final store = await Store.open(db);
   runApp(ForjaApp(store: store));
 }
