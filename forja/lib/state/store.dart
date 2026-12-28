@@ -649,7 +649,7 @@ class Store extends ChangeNotifier {
       final bytes = await p.file.readAsBytes();
       ph.add({'id': p.id, 'date': p.date, 'pose': p.pose, 'data': 'data:image/jpeg;base64,${base64Encode(bytes)}'});
     }
-    final json = jsonEncode({'app': 'mi-rutina', 'version': 2, 'created': DateTime.now().toUtc().toIso8601String(), 'state': {...s}..remove('drive'), 'photos': ph}); // la cuenta de Drive no viaja en la copia
+    final json = jsonEncode({'app': 'mi-rutina', 'version': 2, 'created': DateTime.now().toUtc().toIso8601String(), 'state': s, 'photos': ph});
     changed();
     return json;
   }
@@ -670,9 +670,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<int> restore(({Map<String, dynamic> state, List<dynamic>? photos, String? created}) b) async {
-    final drive = s['drive']; // la conexión con Drive es de este teléfono
-    s = {...defaults(), ...b.state}..remove('drive');
-    if (drive != null) s['drive'] = drive;
+    s = {...defaults(), ...b.state};
     s['lastBackup'] ??= DateTime.now().millisecondsSinceEpoch;
     var failed = 0;
     if (b.photos != null) {

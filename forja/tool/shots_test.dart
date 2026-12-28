@@ -128,7 +128,7 @@ void main() {
       await settle(tester);
       await shot(tester, name);
       if (tab == 'Perfil') {
-        await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+        await tester.drag(find.byType(ListView).first, const Offset(0, -700));
         await shot(tester, '9b-perfil');
       } else {
         await tester.drag(find.byType(ListView).first, const Offset(0, -1400));

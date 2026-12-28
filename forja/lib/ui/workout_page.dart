@@ -8,7 +8,6 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../logic/models.dart';
 import '../logic/training.dart';
 import '../state/store.dart';
-import '../state/drive_backup.dart';
 import 'common.dart';
 import 'media.dart';
 import 'rest_timer.dart';
@@ -138,7 +137,6 @@ class _WorkoutPageState extends State<WorkoutPage> {
     HapticFeedback.heavyImpact();
     setState(() => _result = r);
     _top();
-    unawaited(DriveBackup.instance.auto(store, afterWorkout: true)); // copia en Drive, si está conectado
   }
 
   @override
