@@ -24,7 +24,7 @@ class _LineChartState extends State<LineChart> {
   @override
   Widget build(BuildContext context) {
     final pts = widget.points;
-    if (pts.length < 2) return const Text('Necesitas al menos 2 registros para ver la gráfica.', style: kMutedSmall);
+    if (pts.length < 2) return Text('Necesitas al menos 2 registros para ver la gráfica.', style: kMutedSmall);
     return LayoutBuilder(builder: (context, box) {
       final g = _Geom(pts, Size(box.maxWidth, 190));
       void pick(Offset o) {
@@ -49,10 +49,10 @@ class _LineChartState extends State<LineChart> {
                 top: 0,
                 child: Container(
                   width: 140,
-                  padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
-                  decoration: BoxDecoration(color: kSurface2, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x33FFFFFF))),
+                  padding: EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+                  decoration: BoxDecoration(color: kSurface2, borderRadius: BorderRadius.circular(10), border: Border.all(color: ink(.2))),
                   child: Text('${kgFmt(_r1(pts[sel].$2))} ${widget.unit} · ${fmtShort(DateTime.fromMillisecondsSinceEpoch(pts[sel].$1))}',
-                      textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ),
               ),
           ]),
@@ -95,7 +95,8 @@ class _ChartPainter extends CustomPainter {
   final String unit;
   final int? sel;
 
-  void _text(Canvas c, String s, Offset at, {TextAlign align = TextAlign.left, TextStyle style = const TextStyle(color: kMuted, fontSize: 11)}) {
+  void _text(Canvas c, String s, Offset at, {TextAlign align = TextAlign.left, TextStyle? style}) {
+    style ??= TextStyle(color: kMuted, fontSize: 11, fontFamily: kFont);
     final tp = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
     final dx = align == TextAlign.right ? at.dx - tp.width : at.dx;
     tp.paint(c, Offset(dx, at.dy - tp.height / 2));
@@ -104,7 +105,7 @@ class _ChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final grid = Paint()
-      ..color = const Color(0x14FFFFFF)
+      ..color = ink(.08)
       ..strokeWidth = 1;
     for (var v = g.y0; v <= g.y1 + g.step / 2; v += g.step) {
       final yy = g.y(v);
@@ -127,13 +128,13 @@ class _ChartPainter extends CustomPainter {
     canvas.drawPath(
       area,
       Paint()
-        ..shader = LinearGradient(colors: [const Color(0xFF8B5CF6).withValues(alpha: .35), const Color(0x008B5CF6)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+        ..shader = LinearGradient(colors: [kAccent.withValues(alpha: .3), kAccent.withValues(alpha: 0)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
             .createShader(Rect.fromLTRB(0, _Geom.t, size.width, bottom)),
     );
     canvas.drawPath(
       path,
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6366F1), Color(0xFF22D3EE)]).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+        ..shader = const LinearGradient(colors: kFire).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2
         ..strokeJoin = StrokeJoin.round,
@@ -142,17 +143,17 @@ class _ChartPainter extends CustomPainter {
       for (final p in g.pts) {
         final o = Offset(g.x(p.$1), g.y(p.$2));
         canvas.drawCircle(o, 5.5, Paint()..color = kSurface);
-        canvas.drawCircle(o, 4, Paint()..color = const Color(0xFF8B8CF8));
+        canvas.drawCircle(o, 4, Paint()..color = kAccent);
       }
     }
     final lp = g.pts.last;
     _text(canvas, '${kgFmt(_r1(lp.$2))} $unit', Offset(math.min(g.x(lp.$1), size.width - _Geom.r), g.y(lp.$2) - 14),
-        align: TextAlign.right, style: const TextStyle(color: kText, fontSize: 12.5, fontWeight: FontWeight.w800));
+        align: TextAlign.right, style: TextStyle(color: kText, fontSize: 12.5, fontWeight: FontWeight.w800));
     final s = sel;
     if (s != null) {
       final o = Offset(g.x(g.pts[s].$1), g.y(g.pts[s].$2));
       canvas.drawLine(Offset(o.dx, _Geom.t), Offset(o.dx, bottom), Paint()
-        ..color = const Color(0x55FFFFFF)
+        ..color = ink(.33)
         ..strokeWidth = 1);
       canvas.drawCircle(o, 7, Paint()..color = kSurface);
       canvas.drawCircle(o, 5.5, Paint()..color = kCyan);

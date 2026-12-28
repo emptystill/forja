@@ -1,4 +1,4 @@
-// Dibuja el icono de Forja (llama blanca sobre el degradado de la app) y lo
+// Dibuja el icono de Forja (llama blanca sobre el degradado brasa de la app) y lo
 // exporta en todos los tamaños de Android:
 //   flutter test tool/icon_test.dart
 import 'dart:io';
@@ -38,7 +38,7 @@ void paintGradient(Canvas c, double s, {double radius = 0}) {
   final r = Rect.fromLTWH(0, 0, s, s);
   final paint = Paint()
     ..shader = const LinearGradient(
-      colors: [Color(0xFFA855F7), Color(0xFF6366F1), Color(0xFF22D3EE)],
+      colors: [Color(0xFFFF4D1F), Color(0xFFFF7A2F), Color(0xFFFFB020)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ).createShader(r);
@@ -60,7 +60,7 @@ void paintFlame(Canvas c, double s, double frac, {Color color = Colors.white, bo
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
   if (hollow) c.drawPath(flame().shift(const Offset(0, 2)), shadow);
   c.drawPath(flame(), Paint()..color = color);
-  if (hollow) c.drawPath(core(), Paint()..color = const Color(0xFF7C5CFF).withValues(alpha: .9));
+  if (hollow) c.drawPath(core(), Paint()..color = const Color(0xFFE8430F).withValues(alpha: .9));
   c.restore();
 }
 

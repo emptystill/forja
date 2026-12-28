@@ -22,11 +22,13 @@ Future<void> _font(String family, List<String> files) async {
 }
 
 void main() {
+  final tema = Platform.environment['TEMA'] == 'claro' ? 'claro' : 'oscuro';
   const fonts = 'C:/src/flutter/bin/cache/artifacts/material_fonts';
   late Store store;
 
   setUpAll(() async {
     await _font('Roboto', ['$fonts/roboto-regular.ttf', '$fonts/roboto-medium.ttf', '$fonts/roboto-bold.ttf', '$fonts/roboto-black.ttf']);
+    await _font('Jakarta', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
     await _font('MaterialIcons', ['$fonts/materialicons-regular.otf']);
     if (File('C:/Windows/Fonts/seguiemj.ttf').existsSync()) await _font('Emoji', ['C:/Windows/Fonts/seguiemj.ttf']);
   });
@@ -34,7 +36,7 @@ void main() {
   Future<void> shot(WidgetTester tester, String name) async {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump(const Duration(milliseconds: 1800));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../build/shots/$name.png'));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../build/shots/$tema/$name.png'));
   }
 
   Future<void> settle(WidgetTester tester) async {
@@ -56,13 +58,14 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
-    final theme = forjaTheme();
+    pal = Platform.environment['TEMA'] == 'claro' ? Palette.lightPal : Palette.darkPal;
+    final theme = forjaTheme(pal);
     Widget app() => MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: theme.copyWith(
-            textTheme: theme.textTheme.apply(fontFamily: 'Roboto', fontFamilyFallback: ['Emoji']),
+            textTheme: theme.textTheme.apply(fontFamily: kFont, fontFamilyFallback: ['Emoji']),
           ),
-          builder: (context, child) => DefaultTextStyle.merge(style: const TextStyle(fontFamily: 'Roboto', fontFamilyFallback: ['Emoji']), child: child!),
+          builder: (context, child) => DefaultTextStyle.merge(style: const TextStyle(fontFamily: kFont, fontFamilyFallback: ['Emoji']), child: child!),
           home: ListenableBuilder(listenable: store, builder: (c, _) => store.profile == null ? Welcome(store: store) : Shell(store: store)),
         );
 

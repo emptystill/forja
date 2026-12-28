@@ -39,17 +39,17 @@ class _ProgressTabState extends State<ProgressTab> {
         ?_weekCard(),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Registrar peso de hoy', style: kH3),
-            const SizedBox(height: 10),
+            Text('Registrar peso de hoy', style: kH3),
+            SizedBox(height: 10),
             Row(children: [
               Expanded(
                 child: TextField(
                   controller: _kg,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(hintText: last != null ? kgFmt(last.$2) : 'kg', suffixText: 'kg'),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               SizedBox(
                 width: 120,
                 child: GradButton(
@@ -68,8 +68,8 @@ class _ProgressTabState extends State<ProgressTab> {
                 ),
               ),
             ]),
-            const SizedBox(height: 8),
-            const Text(
+            SizedBox(height: 8),
+            Text(
                 'Pésate en ayunas, después de ir al baño. Fíjate en la tendencia de varias semanas, no en un día suelto: el peso varía 1–2 kg por agua y comida.',
                 style: kMutedSmall),
           ]),
@@ -85,22 +85,22 @@ class _ProgressTabState extends State<ProgressTab> {
             valueColor: diff > 0 ? kWarn : diff < 0 ? kOk : null,
           ),
         ]),
-        const SectionTitle('💪 Tu fuerza'),
+        SectionTitle('💪 Tu fuerza'),
         _strength(),
         if (w.length > 1) ...[
-          const SectionTitle('Peso corporal'),
+          SectionTitle('Peso corporal'),
           Panel(child: LineChart(points: [for (final x in w) (dateOf(x.$1).millisecondsSinceEpoch, x.$2)], unit: 'kg')),
         ],
-        const SectionTitle('📏 Medidas'),
+        SectionTitle('📏 Medidas'),
         _MeasuresCard(store: store),
-        const SectionTitle('📸 Fotos de progreso'),
+        SectionTitle('📸 Fotos de progreso'),
         _PhotosCard(store: store),
-        const SectionTitle('🏅 Medallas'),
+        SectionTitle('🏅 Medallas'),
         _medals(),
-        const SectionTitle('Historial de peso'),
+        SectionTitle('Historial de peso'),
         Panel(
           child: w.isEmpty
-              ? const Text('Aún no hay registros.', style: kMutedSmall)
+              ? Text('Aún no hay registros.', style: kMutedSmall)
               : Column(children: [
                   for (var i = w.length - 1; i >= math.max(0, w.length - 20); i--)
                     _row(fmtDate(w[i].$1), '${fmtNum(w[i].$2, 1)} kg', i > 0 && w[i].$2 != w[i - 1].$2 ? w[i].$2 - w[i - 1].$2 : null),
@@ -109,7 +109,7 @@ class _ProgressTabState extends State<ProgressTab> {
         const SectionTitle('Sesiones completadas'),
         Panel(
           child: h.isEmpty
-              ? const Text('Cuando termines tu primera sesión aparecerá aquí.', style: kMutedSmall)
+              ? Text('Cuando termines tu primera sesión aparecerá aquí.', style: kMutedSmall)
               : Column(children: [
                   for (final x in h.reversed.take(15))
                     Padding(
@@ -151,7 +151,7 @@ class _ProgressTabState extends State<ProgressTab> {
     return Panel(
       border: kWarn.withValues(alpha: .4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('💾 Haz una copia de seguridad', style: kH3),
+        Text('💾 Haz una copia de seguridad', style: kH3),
         const SizedBox(height: 6),
         Text(
             '${lb != null ? 'Tu última copia es de hace $days días.' : 'Llevas ${store.history.length} entrenamientos registrados y aún no tienes copia.'} Si cambias de teléfono o se borran los datos, la necesitarás para no perder tu progreso.',
@@ -183,7 +183,7 @@ class _ProgressTabState extends State<ProgressTab> {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text('🔥', style: TextStyle(fontSize: 40, color: s.streak > 0 ? null : const Color(0x66FFFFFF))),
+          Text('🔥', style: TextStyle(fontSize: 40, color: s.streak > 0 ? null : ink(.4))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -256,7 +256,7 @@ class _ProgressTabState extends State<ProgressTab> {
             Text(title, style: kMutedSmall),
             Text.rich(TextSpan(children: [
               TextSpan(text: '${w.n}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-              TextSpan(text: ' / $goal sesiones', style: const TextStyle(color: kMuted, fontSize: 12)),
+              TextSpan(text: ' / $goal sesiones', style: TextStyle(color: kMuted, fontSize: 12)),
             ])),
             const SizedBox(height: 6),
             for (final (k, v) in [
@@ -279,7 +279,7 @@ class _ProgressTabState extends State<ProgressTab> {
             : '';
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('📊 Resumen semanal', style: kH3),
+        Text('📊 Resumen semanal', style: kH3),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [col(last, 'Semana pasada'), const SizedBox(width: 16), col(cur, 'Esta semana')]),
         if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg, style: kMutedSmall)),
@@ -291,7 +291,7 @@ class _ProgressTabState extends State<ProgressTab> {
     final lg = store.log;
     final ids = lg.keys.where((k) => lg[k]!.isNotEmpty).toList();
     if (ids.isEmpty) {
-      return const Panel(
+      return Panel(
           child: RichB('Entrena con <b>Empezar entrenamiento</b> en la pestaña Rutina y anota tus series: aquí verás tus gráficas de fuerza y tus récords.',
               style: kMutedSmall));
     }
@@ -343,7 +343,7 @@ class _ProgressTabState extends State<ProgressTab> {
         StatGrid(loaded && best != null
             ? [
                 Stat(k: 'Peso máximo', v: kgFmt(best.kg), unit: 'kg × ${best.reps}', sub: Text(fmtDate(bestDate), style: kMutedSmall)),
-                Stat(k: '1RM estimado', v: kgFmt((top1 * 2).round() / 2), unit: 'kg', sub: const Text('Lo máximo para 1 repetición', style: kMutedSmall)),
+                Stat(k: '1RM estimado', v: kgFmt((top1 * 2).round() / 2), unit: 'kg', sub: Text('Lo máximo para 1 repetición', style: kMutedSmall)),
               ]
             : [Stat(k: 'Mejor marca', v: kgFmt(top1), unit: unit), Stat(k: 'Sesiones', v: '${h.length}')]),
         Text(what, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -399,7 +399,7 @@ class _ProgressTabState extends State<ProgressTab> {
                     const SizedBox(height: 5),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(value: math.min(1, m.cur / m.goal).toDouble(), minHeight: 4, color: kAccent, backgroundColor: const Color(0x1AFFFFFF)),
+                      child: LinearProgressIndicator(value: math.min(1, m.cur / m.goal).toDouble(), minHeight: 4, color: kAccent, backgroundColor: ink(.1)),
                     ),
                   ],
                 ]),
@@ -452,7 +452,7 @@ class _MeasuresCardState extends State<_MeasuresCard> {
           ),
         ),
         const SizedBox(height: 8),
-        const Text('En gris, tu última medida. Anota solo las que midas hoy.', style: kMutedSmall),
+        Text('En gris, tu última medida. Anota solo las que midas hoy.', style: kMutedSmall),
         const SizedBox(height: 10),
         GradButton(
           label: 'Guardar medidas de hoy',
@@ -475,7 +475,7 @@ class _MeasuresCardState extends State<_MeasuresCard> {
           },
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
             'Mide cada 2–4 semanas, por la mañana y siempre en el mismo sitio. Brazo y muslo: en la parte más ancha. Cintura, cadera y cuello también actualizan tu % de grasa.',
             style: kMutedSmall),
         if (ms.isNotEmpty) ...[
@@ -634,10 +634,10 @@ class _PhotosCard extends StatelessWidget {
     } else if (list.length == 1) {
       compare = Column(children: [
         Row(children: [const Spacer(), side(list.first, 0), const Spacer()]),
-        const Text('Añade otra foto dentro de 2–4 semanas para compararlas.', style: kMutedSmall, textAlign: TextAlign.center),
+        Text('Añade otra foto dentro de 2–4 semanas para compararlas.', style: kMutedSmall, textAlign: TextAlign.center),
       ]);
     } else {
-      compare = const Text('Aún no tienes fotos de este ángulo. Una foto cada 2–4 semanas muestra cambios que la báscula no ve.', style: kMutedSmall);
+      compare = Text('Aún no tienes fotos de este ángulo. Una foto cada 2–4 semanas muestra cambios que la báscula no ve.', style: kMutedSmall);
     }
 
     return Panel(
@@ -671,7 +671,7 @@ class _PhotosCard extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 10),
-        const Text(
+        Text(
             'Consejo: misma luz, misma hora (por la mañana), misma ropa y misma distancia. Las fotos se quedan solo en tu teléfono y se incluyen en la copia de seguridad.',
             style: kMutedSmall),
       ]),

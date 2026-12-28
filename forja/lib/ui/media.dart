@@ -466,7 +466,7 @@ class RoutineSteps extends StatelessWidget {
         Text(routine.general, style: kMutedSmall),
         for (final s in routine.stepsFor(type)) ...[
           const SizedBox(height: 14),
-          Text(s.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kAccent)),
+          Text(s.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kAccent)),
           if (s.detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(s.detail, style: kSmall)),
           if (s.moves.isNotEmpty) const SizedBox(height: 10),
           for (final m in s.moves) MoveTile(m, exById: exById),

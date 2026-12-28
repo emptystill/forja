@@ -63,11 +63,11 @@ class TrainTab extends StatelessWidget {
         // Próxima sesión
         Panel(
           gradient: LinearGradient(
-            colors: [const Color(0xFF6D4AFF).withValues(alpha: .35), const Color(0xFF22D3EE).withValues(alpha: .12)],
+            colors: [kAccent.withValues(alpha: pal.dark ? .28 : .16), kCyan.withValues(alpha: pal.dark ? .1 : .07)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          border: const Color(0x33A78BFA),
+          border: kAccent.withValues(alpha: .3),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text('${p.nombre.isNotEmpty ? '${p.nombre}, hoy' : 'Hoy'} toca', style: kMutedSmall)),
@@ -103,7 +103,7 @@ class TrainTab extends StatelessWidget {
                 ),
             ]),
             if (store.quick)
-              const Text('Solo lo esencial del día: menos ejercicios y series. Úsala cuando vayas con prisa; lo ideal es la versión completa.',
+              Text('Solo lo esencial del día: menos ejercicios y series. Úsala cuando vayas con prisa; lo ideal es la versión completa.',
                   style: kMutedSmall),
           ]),
         ),
@@ -113,7 +113,7 @@ class TrainTab extends StatelessWidget {
             Row(children: [
               Expanded(child: Text('Ciclo ${cycle.block + 1} · Semana ${cycle.week} de 4', style: const TextStyle(fontWeight: FontWeight.w700))),
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_horiz, color: kMuted),
+                icon: Icon(Icons.more_horiz, color: kMuted),
                 color: kSurface2,
                 onSelected: (a) => _cycleAction(context, a, cycle),
                 itemBuilder: (_) => [
@@ -134,7 +134,7 @@ class TrainTab extends StatelessWidget {
                       color: w == cycle.week ? null : (w < cycle.week ? kAccent.withValues(alpha: .18) : kSurface2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text('S$w', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: w <= cycle.week ? Colors.white : kMuted)),
+                    child: Text('S$w', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: w == cycle.week ? Colors.white : (w < cycle.week ? kAccent : kMuted))),
                   ),
                 ),
             ]),
@@ -213,7 +213,7 @@ class TrainTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: 6),
-        const Text('Marca cada ejercicio con el círculo al terminarlo, o usa Empezar entrenamiento para anotar series y pesos.',
+        Text('Marca cada ejercicio con el círculo al terminarlo, o usa Empezar entrenamiento para anotar series y pesos.',
             style: kMutedSmall, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         Panel(
@@ -223,11 +223,11 @@ class TrainTab extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Sobre tu plan', style: kH3),
+                Text('Sobre tu plan', style: kH3),
                 Text('${plan.split.name} · ${plan.styleName}. Por qué, cardio, cómo progresar${plan.notes.isNotEmpty ? ' y ajustes' : ''}.', style: kMutedSmall),
               ]),
             ),
-            const Icon(Icons.chevron_right, color: kMuted),
+            Icon(Icons.chevron_right, color: kMuted),
           ]),
         ),
       ],
@@ -361,8 +361,8 @@ class ExerciseTile extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 6, runSpacing: 4, children: [
-              if (isNew) const Tag('🆕 Nuevo', color: kCyan),
-              if (e.role == 'principal') const Tag('⭐ Principal', color: kWarn),
+              if (isNew) Tag('🆕 Nuevo', color: kCyan),
+              if (e.role == 'principal') Tag('⭐ Principal', color: kWarn),
               if (g != null) Tag('Superserie $g'),
             ]),
             if (isNew || e.role != null || g != null) const SizedBox(height: 4),
@@ -372,7 +372,7 @@ class ExerciseTile extends StatelessWidget {
             if (hist.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Text('🕘 ${setsText(hist.last.sets)}', style: const TextStyle(fontSize: 12.5, color: kAccent)),
+                child: Text('🕘 ${setsText(hist.last.sets)}', style: TextStyle(fontSize: 12.5, color: kAccent)),
               ),
           ]),
         ),
@@ -416,34 +416,34 @@ class ExercisePage extends StatelessWidget {
               ExerciseMedia(key: ValueKey(x.id), id: x.id, img: x.img, pattern: e.pattern),
               const SizedBox(height: 12),
               Wrap(spacing: 6, runSpacing: 6, children: [
-                if (e.role == 'principal') const Tag('⭐ Ejercicio principal', color: kWarn),
+                if (e.role == 'principal') Tag('⭐ Ejercicio principal', color: kWarn),
                 if (e.group != null) Tag('Superserie ${e.group}'),
                 for (final m in x.muscles.split(', ')) Tag(cap(m), color: kCyan),
               ]),
               const SizedBox(height: 12),
               StatGrid([
                 Stat(k: e.unit == 'rondas' ? 'Rondas' : 'Series', v: '${e.sets}'),
-                Stat(k: x.time || e.pattern == 'metabolico' ? 'Tiempo' : 'Repeticiones', v: e.reps.replaceAll(' por lado', ''), sub: e.reps.endsWith(' por lado') ? const Text('por lado', style: kMutedSmall) : null),
+                Stat(k: x.time || e.pattern == 'metabolico' ? 'Tiempo' : 'Repeticiones', v: e.reps.replaceAll(' por lado', ''), sub: e.reps.endsWith(' por lado') ? Text('por lado', style: kMutedSmall) : null),
                 if (e.rest != '—') Stat(k: 'Descanso', v: e.rest.startsWith('sin') ? '—' : e.rest, sub: e.rest.startsWith('sin') ? Text('Pasa a ${e.group!.replaceAll('1', '2')}', style: kMutedSmall) : null),
-                if (e.rir != null) Stat(k: 'RIR', v: '${e.rir}', sub: const Text('repeticiones en reserva', style: kMutedSmall)),
+                if (e.rir != null) Stat(k: 'RIR', v: '${e.rir}', sub: Text('repeticiones en reserva', style: kMutedSmall)),
               ]),
               if (hist.isNotEmpty)
                 Panel(child: Text('🕘 Última vez (${fmtDate(hist.last.date)}): ${setsText(hist.last.sets, time: x.time)}', style: kSmall)),
               if (showLoad) _LoadField(store: store, x: x),
               Panel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Cómo hacerlo', style: kH3),
+                  Text('Cómo hacerlo', style: kH3),
                   const SizedBox(height: 8),
                   for (var i = 0; i < x.how.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(color: kAccent, fontWeight: FontWeight.w800))),
+                        SizedBox(width: 22, child: Text('${i + 1}.', style: TextStyle(color: kAccent, fontWeight: FontWeight.w800))),
                         Expanded(child: Text(x.how[i], style: kSmall)),
                       ]),
                     ),
                   const SizedBox(height: 6),
-                  RichB('⚠️ <b>Error común:</b> ${x.err}', style: const TextStyle(color: kWarn, fontSize: 13.5, height: 1.4)),
+                  RichB('⚠️ <b>Error común:</b> ${x.err}', style: TextStyle(color: kWarn, fontSize: 13.5, height: 1.4)),
                 ]),
               ),
               Row(children: [
@@ -459,7 +459,7 @@ class ExercisePage extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(child: SoftButton(icon: Icons.timer_outlined, label: 'Descanso', onPressed: () => RestTimer.instance.start(e.restSec))),
               ]),
-              if (e.alternatives < 2) const Padding(padding: EdgeInsets.only(top: 8), child: Text('No hay otra opción con tu equipo para este hueco.', style: kMutedSmall)),
+              if (e.alternatives < 2) Padding(padding: EdgeInsets.only(top: 8), child: Text('No hay otra opción con tu equipo para este hueco.', style: kMutedSmall)),
             ],
           ),
         );
@@ -532,14 +532,14 @@ class PlanInfoPage extends StatelessWidget {
           if (day.exercises.where((x) => x.slot == ne.slot).firstOrNull case final ce? when ce.ex.id != ne.ex.id) (ce.ex.name, ne.ex.name),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Sobre tu plan')),
+      appBar: AppBar(title: Text('Sobre tu plan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(plan.split.name, style: kH3),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 Tag(plan.styleName),
                 Tag(kLabels['nivel']![p.nivel]!, color: kCyan),
@@ -558,7 +558,7 @@ class PlanInfoPage extends StatelessWidget {
               RichB(
                   'Semana tipo: ${plan.days.map((x) => '<b>${x.weekday}</b> ${x.name}').join(' · ')}. Los demás días son de descanso o cardio suave. Puedes mover los días, pero intenta no entrenar el mismo grupo muscular dos días seguidos.',
                   style: kMutedSmall),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                   'Repites los mismos ejercicios 4 semanas para poder subir peso; cada semana cambian series, repeticiones e intensidad, y al terminar el ciclo cambian los ejercicios.${p.objetivo == 'fuerza' ? ' En fuerza, los ejercicios básicos (sentadilla, press, remo, peso muerto…) se mantienen 2 ciclos (8 semanas) para que puedas progresar en ellos; los demás cambian cada ciclo.' : ''}',
                   style: kMutedSmall),
@@ -570,22 +570,22 @@ class PlanInfoPage extends StatelessWidget {
               child: Column(children: [
                 for (final (a, b) in changes)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.symmetric(vertical: 4),
                     child: Row(children: [
                       Expanded(child: Text(a, style: kMutedSmall)),
-                      const Icon(Icons.arrow_forward, size: 16, color: kMuted),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(b, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
+                      Icon(Icons.arrow_forward, size: 16, color: kMuted),
+                      SizedBox(width: 6),
+                      Expanded(child: Text(b, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
                     ]),
                   ),
               ]),
             ),
           ],
           if (plan.notes.isNotEmpty) ...[
-            const SectionTitle('Ajustes según tu perfil'),
+            SectionTitle('Ajustes según tu perfil'),
             Panel(border: kInfo.withValues(alpha: .35), child: Bullets(plan.notes)),
           ],
-          const SectionTitle('Cardio'),
+          SectionTitle('Cardio'),
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Bullets(plan.cardio.items),
@@ -595,7 +595,7 @@ class PlanInfoPage extends StatelessWidget {
           const SectionTitle('Cómo progresar'),
           Panel(child: Bullets(plan.progression)),
           const SizedBox(height: 8),
-          const Text('Fotos de ejercicios: free-exercise-db (dominio público).', style: kMutedSmall, textAlign: TextAlign.center),
+          Text('Fotos de ejercicios: free-exercise-db (dominio público).', style: kMutedSmall, textAlign: TextAlign.center),
         ],
       ),
     );

@@ -47,13 +47,13 @@ class FoodTab extends StatelessWidget {
         if (n.warnings.isNotEmpty) Panel(border: kInfo.withValues(alpha: .35), child: Bullets(n.warnings)),
         _IntakeCard(store: store, n: n),
         Panel(
-          gradient: LinearGradient(colors: [const Color(0xFF6D4AFF).withValues(alpha: .3), const Color(0xFF22D3EE).withValues(alpha: .1)]),
-          border: const Color(0x33A78BFA),
+          gradient: LinearGradient(colors: [kAccent.withValues(alpha: pal.dark ? .24 : .14), kCyan.withValues(alpha: pal.dark ? .08 : .06)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          border: kAccent.withValues(alpha: .3),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Calorías diarias objetivo', style: kMutedSmall),
+            Text('Calorías diarias objetivo', style: kMutedSmall),
             Text.rich(TextSpan(children: [
               TextSpan(text: fmtNum((n.target / 10).round() * 10), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
-              const TextSpan(text: ' kcal', style: TextStyle(color: kMuted)),
+              TextSpan(text: ' kcal', style: TextStyle(color: kMuted)),
             ])),
             const SizedBox(height: 4),
             Text(
@@ -63,22 +63,22 @@ class FoodTab extends StatelessWidget {
         ),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Macronutrientes al día', style: kH3),
+            Text('Macronutrientes al día', style: kH3),
             const SizedBox(height: 12),
             Row(children: [
-              _macro('Proteína', n.protein, pct(n.protein, 4), const Color(0xFFFB7185)),
+              _macro('Proteína', n.protein, pct(n.protein, 4), kBad),
               const SizedBox(width: 8),
-              _macro('Carbohidratos', n.carbs, pct(n.carbs, 4), const Color(0xFF22D3EE)),
-              const SizedBox(width: 8),
-              _macro('Grasas', n.fat, pct(n.fat, 9), const Color(0xFFFBBF24)),
+              _macro('Carbohidratos', n.carbs, pct(n.carbs, 4), kInfo),
+              SizedBox(width: 8),
+              _macro('Grasas', n.fat, pct(n.fat, 9), kWarn),
             ]),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text(
                 'Proteína: ${fmtNum(n.protPerKg, n.protPerKg % 1 == 0 ? 0 : 1)} g por kg${n.refWeight != p.peso ? ' de tu peso de referencia (${fmtNum(n.refWeight, 1)} kg, el correspondiente a un IMC de 25)' : ' de peso corporal'}. Repártela en 3–5 comidas de 25–40 g.',
                 style: kMutedSmall),
             Fold(
-              title: const Text('Ejemplos de alimentos', style: TextStyle(color: kAccent, fontSize: 14, fontWeight: FontWeight.w600)),
-              children: const [
+              title: Text('Ejemplos de alimentos', style: TextStyle(color: kAccent, fontSize: 14, fontWeight: FontWeight.w600)),
+              children: [
                 Bullets([
                   '<b>Proteína:</b> pollo, pavo, huevos, atún, pescado, carne magra, yogur griego, queso fresco, lentejas, frijoles, tofu, proteína en polvo.',
                   '<b>Carbohidratos:</b> arroz, avena, papa, camote/batata, pasta, pan integral, arepa, tortilla, frutas, legumbres.',
@@ -92,12 +92,12 @@ class FoodTab extends StatelessWidget {
         const SectionTitle('🍽️ Ideas de comidas'),
         _MenuCard(store: store, n: n),
         StatGrid([
-          Stat(k: 'Agua al día', v: fmtNum(n.water / 1000, 1), unit: 'L', sub: const Text('Más si hace calor o sudas mucho', style: kMutedSmall)),
-          Stat(k: 'Metabolismo basal', v: fmtNum(n.bmr.round()), unit: 'kcal', sub: const Text('Lo que gastas en reposo', style: kMutedSmall)),
+          Stat(k: 'Agua al día', v: fmtNum(n.water / 1000, 1), unit: 'L', sub: Text('Más si hace calor o sudas mucho', style: kMutedSmall)),
+          Stat(k: 'Metabolismo basal', v: fmtNum(n.bmr.round()), unit: 'kcal', sub: Text('Lo que gastas en reposo', style: kMutedSmall)),
         ]),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Índice de masa corporal (IMC)', style: kH3),
+            Text('Índice de masa corporal (IMC)', style: kH3),
             const SizedBox(height: 6),
             Row(children: [
               Text(fmtNum(n.bmi, 1), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
@@ -115,7 +115,7 @@ class FoodTab extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(9),
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [kInfo, kOk, kOk, kWarn, Color(0xFFF97316), kBad],
                           stops: [0, .14, .4, .6, .8, 1],
                         ),
@@ -126,14 +126,14 @@ class FoodTab extends StatelessWidget {
                     left: pin * (box.maxWidth - 6),
                     top: 0,
                     bottom: 0,
-                    child: Container(width: 6, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                    child: Container(width: 6, decoration: BoxDecoration(color: kText, borderRadius: BorderRadius.circular(3))),
                   ),
                 ]),
               );
             }),
             const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (final t in const ['15', '18,5', '25', '30', '35', '40']) Text(t, style: const TextStyle(color: kMuted, fontSize: 11)),
+              for (final t in const ['15', '18,5', '25', '30', '35', '40']) Text(t, style: TextStyle(color: kMuted, fontSize: 11)),
             ]),
             const SizedBox(height: 10),
             RichB(
@@ -152,7 +152,7 @@ class FoodTab extends StatelessWidget {
                 sub: Tag(n.whtr! < .5 ? 'Saludable' : n.whtr! < .6 ? 'Riesgo aumentado' : 'Riesgo alto', color: n.whtr! < .5 ? kOk : n.whtr! < .6 ? kWarn : kBad),
               ),
           ]),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
                 'La grasa corporal se estima con el método de la Marina de EE. UU. (margen de error de ±3–4%). Un índice cintura/altura por debajo de 0,5 se asocia a menor riesgo cardiovascular.',
@@ -161,7 +161,7 @@ class FoodTab extends StatelessWidget {
         ] else
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('💡 Añade tu cintura y cuello en el perfil para estimar tu % de grasa corporal y tu índice cintura/altura, que son mejores indicadores que el IMC.',
+              Text('💡 Añade tu cintura y cuello en el perfil para estimar tu % de grasa corporal y tu índice cintura/altura, que son mejores indicadores que el IMC.',
                   style: kMutedSmall),
               const SizedBox(height: 10),
               SoftButton(label: 'Añadir medidas', onPressed: onEditProfile),
@@ -169,7 +169,7 @@ class FoodTab extends StatelessWidget {
           ),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Cómo se calcula', style: kH3),
+            Text('Cómo se calcula', style: kH3),
             const SizedBox(height: 8),
             Bullets([
               'Metabolismo basal con la fórmula de Mifflin-St Jeor, la más precisa para la población general.',
@@ -178,7 +178,7 @@ class FoodTab extends StatelessWidget {
             ], style: kMutedSmall),
           ]),
         ),
-        const Text(
+        Text(
           'Proteína de los alimentos: valores aproximados. Si tienes diabetes, enfermedad renal, estás embarazada o tienes antecedentes de trastornos alimentarios, consulta con un profesional antes de seguir un plan de calorías.',
           style: kMutedSmall,
           textAlign: TextAlign.center,
@@ -194,7 +194,7 @@ class FoodTab extends StatelessWidget {
           child: Column(children: [
             Text('${fmtNum(g)} g', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c)),
             const SizedBox(height: 2),
-            Text('$label · $pct%', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: kMuted)),
+            Text('$label · $pct%', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: kMuted)),
           ]),
         ),
       );
@@ -223,11 +223,11 @@ class _IntakeCard extends StatelessWidget {
     final wGoal = (n.water / 250).round() * 250.0, pGoal = n.protein.round();
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Expanded(child: Text('Hoy', style: kH3)), Text('Se reinicia cada día', style: kMutedSmall)]),
+        Row(children: [Expanded(child: Text('Hoy', style: kH3)), Text('Se reinicia cada día', style: kMutedSmall)]),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: _Ring(frac: w / wGoal, big: '${fmtNum(w / 1000, w % 1000 != 0 ? 2 : 0)} L', small: 'de ${fmtNum(wGoal / 1000, 1)} L', label: '💧 Agua', color: kCyan)),
-          Expanded(child: _Ring(frac: p / pGoal, big: '${fmtNum(p)} g', small: 'de $pGoal g', label: '🥩 Proteína', color: const Color(0xFFFB7185))),
+          Expanded(child: _Ring(frac: p / pGoal, big: '${fmtNum(p)} g', small: 'de $pGoal g', label: '🥩 Proteína', color: kBad)),
         ]),
         const SizedBox(height: 12),
         Row(children: [
@@ -238,7 +238,7 @@ class _IntakeCard extends StatelessWidget {
           IconButton.outlined(onPressed: () => _add(context, water: -250), icon: const Icon(Icons.remove), tooltip: 'Quitar 250 ml'),
         ]),
         const SizedBox(height: 12),
-        const Text('Suma proteína tocando lo que comiste:', style: kMutedSmall),
+        Text('Suma proteína tocando lo que comiste:', style: kMutedSmall),
         const SizedBox(height: 8),
         GridView.count(
           crossAxisCount: 4,
@@ -258,7 +258,7 @@ class _IntakeCard extends StatelessWidget {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Text(e, style: const TextStyle(fontSize: 22)),
                     Text(l, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11, height: 1.15)),
-                    Text('+$g g', style: const TextStyle(fontSize: 11, color: kMuted)),
+                    Text('+$g g', style: TextStyle(fontSize: 11, color: kMuted)),
                   ]),
                 ),
               ),
@@ -295,12 +295,12 @@ class _Ring extends StatelessWidget {
           duration: const Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
           builder: (context, v, _) => Stack(alignment: Alignment.center, children: [
-            SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 10, color: color, backgroundColor: const Color(0x1AFFFFFF), strokeCap: StrokeCap.round)),
+            SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 10, color: color, backgroundColor: ink(.1), strokeCap: StrokeCap.round)),
             Column(mainAxisSize: MainAxisSize.min, children: [
               Text(big, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Text(small, style: const TextStyle(fontSize: 11.5, color: kMuted)),
+              Text(small, style: TextStyle(fontSize: 11.5, color: kMuted)),
             ]),
-            if (frac >= 1) const Positioned(top: 6, right: 10, child: Icon(Icons.check_circle, color: kOk, size: 20)),
+            if (frac >= 1) Positioned(top: 6, right: 10, child: Icon(Icons.check_circle, color: kOk, size: 20)),
           ]),
         ),
       ),
@@ -345,13 +345,13 @@ class _MenuCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(meal.label, style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                  Text(meal.label, style: TextStyle(fontSize: 11.5, color: kMuted)),
                   Text(meal.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('${fmtNum((meal.macros.k / 10).round() * 10)} kcal', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                Text('${meal.macros.p.round()} g prot.', style: const TextStyle(fontSize: 11.5, color: kMuted)),
+                Text('${meal.macros.p.round()} g prot.', style: TextStyle(fontSize: 11.5, color: kMuted)),
               ]),
             ]),
             children: [
@@ -367,14 +367,14 @@ class _MenuCard extends StatelessWidget {
             ],
           ),
         const Divider(),
-        const Text('Total del día', style: kMutedSmall),
+        Text('Total del día', style: kMutedSmall),
         const SizedBox(height: 2),
         Text('${fmtNum((m.macros.k / 10).round() * 10)} kcal · ${m.macros.p.round()} g prot. · ${m.macros.c.round()} g hidr. · ${m.macros.f.round()} g grasa',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
         if (tip.isNotEmpty || ptip.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text('💡 ${[tip, ptip].where((t) => t.isNotEmpty).join(' ')}', style: const TextStyle(color: kWarn, fontSize: 13))),
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text('💡 ${[tip, ptip].where((t) => t.isNotEmpty).join(' ')}', style: TextStyle(color: kWarn, fontSize: 13))),
         const SizedBox(height: 8),
-        const Text(
+        Text(
             'Pesos de arroz, pasta, legumbres y carnes: ya cocinados. Puedes cambiar un alimento por otro parecido (pollo por pavo, arroz por papa…). Verduras: todas las que quieras.',
             style: kMutedSmall),
       ]),

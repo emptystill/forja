@@ -598,6 +598,9 @@ class Store extends ChangeNotifier {
     freshMedals.addAll(fresh);
   }
 
+  /// auto | light | dark
+  String get themeMode => s['theme'] as String? ?? 'auto';
+
   void setPref(String key, Object? value) {
     s[key] = value;
     changed();

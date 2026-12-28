@@ -2,49 +2,138 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// ---------- Colores (los de la web) ----------
-const kBg = Color(0xFF070A13);
-const kSurface = Color(0xFF10142A);
-const kSurface2 = Color(0xFF181D36);
-const kBorder = Color(0x16FFFFFF);
-const kText = Color(0xFFF2F4FF);
-const kMuted = Color(0xFF9AA2C3);
-const kAccent = Color(0xFFA78BFA);
-const kCyan = Color(0xFF22D3EE);
-const kOk = Color(0xFF34D399);
-const kWarn = Color(0xFFFBBF24);
-const kBad = Color(0xFFFB7185);
-const kInfo = Color(0xFF60A5FA);
-const kGrad = LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6366F1), Color(0xFF22D3EE)], begin: Alignment.topLeft, end: Alignment.bottomRight);
-const kGradBtn = LinearGradient(colors: [Color(0xFFA855F7), Color(0xFF6366F1), Color(0xFF3B82F6)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+// ---------- Colores: paleta "Brasa", en modo oscuro y claro ----------
 
-ThemeData forjaTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7C5CFF), brightness: Brightness.dark).copyWith(
-    surface: kBg,
-    primary: kAccent,
-    secondary: kCyan,
-    onSurface: kText,
+class Palette {
+  const Palette({
+    required this.brightness,
+    required this.bg,
+    required this.surface,
+    required this.surface2,
+    required this.border,
+    required this.text,
+    required this.muted,
+    required this.accent,
+    required this.accent2,
+    required this.ok,
+    required this.warn,
+    required this.bad,
+    required this.info,
+    required this.shadow,
+  });
+  final Brightness brightness;
+  final Color bg, surface, surface2, border, text, muted, accent, accent2, ok, warn, bad, info, shadow;
+  bool get dark => brightness == Brightness.dark;
+
+  static const darkPal = Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF121110),
+    surface: Color(0xFF1D1B19),
+    surface2: Color(0xFF282522),
+    border: Color(0x14FFFFFF),
+    text: Color(0xFFF5F1EC),
+    muted: Color(0xFFA8A29E),
+    accent: Color(0xFFFF7A3D),
+    accent2: Color(0xFFFFB020),
+    ok: Color(0xFF34D399),
+    warn: Color(0xFFFBBF24),
+    bad: Color(0xFFFB7185),
+    info: Color(0xFF60A5FA),
+    shadow: Color(0x66000000),
+  );
+
+  static const lightPal = Palette(
+    brightness: Brightness.light,
+    bg: Color(0xFFF7F3EF),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFF1EBE5),
+    border: Color(0x141C1917),
+    text: Color(0xFF1C1917),
+    muted: Color(0xFF78716C),
+    accent: Color(0xFFE8551A),
+    accent2: Color(0xFFB86E00),
+    ok: Color(0xFF059669),
+    warn: Color(0xFFB45309),
+    bad: Color(0xFFE11D48),
+    info: Color(0xFF2563EB),
+    shadow: Color(0x1A57361F),
+  );
+}
+
+/// La paleta en uso; la cambia [ForjaApp] según el modo claro u oscuro.
+Palette pal = Palette.darkPal;
+
+Color get kBg => pal.bg;
+Color get kSurface => pal.surface;
+Color get kSurface2 => pal.surface2;
+Color get kBorder => pal.border;
+Color get kText => pal.text;
+Color get kMuted => pal.muted;
+Color get kAccent => pal.accent;
+Color get kCyan => pal.accent2; // segundo color de acento (ámbar)
+Color get kOk => pal.ok;
+Color get kWarn => pal.warn;
+Color get kBad => pal.bad;
+Color get kInfo => pal.info;
+
+/// Para pistas de barras y anillos, bordes suaves y fondos translúcidos (blanco en oscuro, negro en claro).
+Color ink(double alpha) => (pal.dark ? Colors.white : Colors.black).withValues(alpha: alpha);
+
+const kFire = [Color(0xFFFF4D1F), Color(0xFFFF7A2F), Color(0xFFFFB020)];
+const kGrad = LinearGradient(colors: kFire, begin: Alignment.topLeft, end: Alignment.bottomRight);
+const kGradBtn = LinearGradient(colors: [Color(0xFFFF5A1F), Color(0xFFFF8A2A)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+const kGlow = Color(0xFFFF6A2A);
+const kFont = 'Jakarta';
+
+ThemeData forjaTheme(Palette p) {
+  final scheme = ColorScheme.fromSeed(seedColor: kGlow, brightness: p.brightness).copyWith(
+    surface: p.bg,
+    primary: p.accent,
+    secondary: p.accent2,
+    onSurface: p.text,
   );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: kBg,
+    brightness: p.brightness,
+    fontFamily: kFont,
+    scaffoldBackgroundColor: p.bg,
     useMaterial3: true,
-    appBarTheme: const AppBarTheme(backgroundColor: kBg, foregroundColor: kText, elevation: 0, scrolledUnderElevation: 0, centerTitle: false),
+    appBarTheme: AppBarTheme(backgroundColor: p.bg, foregroundColor: p.text, elevation: 0, scrolledUnderElevation: 0, centerTitle: false),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: kSurface,
-      indicatorColor: kAccent.withValues(alpha: .22),
-      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+      backgroundColor: p.surface,
+      elevation: 0,
+      height: 70,
+      indicatorColor: p.accent.withValues(alpha: p.dark ? .2 : .14),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.accent : p.muted)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontFamily: kFont,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w600,
+            color: s.contains(WidgetState.selected) ? p.text : p.muted,
+          )),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: kSurface2,
+      fillColor: p.surface2,
       isDense: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBorder)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBorder)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kAccent, width: 1.5)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.accent, width: 1.5)),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: kSurface2, contentTextStyle: TextStyle(color: kText)),
-    dividerColor: kBorder,
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.dark ? p.surface2 : p.text,
+      contentTextStyle: TextStyle(fontFamily: kFont, color: p.dark ? p.text : p.bg, fontWeight: FontWeight.w600),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    dialogTheme: DialogThemeData(backgroundColor: p.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.surface),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : p.muted),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.accent : p.surface2),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
+    dividerColor: p.border,
   );
 }
 
@@ -67,13 +156,14 @@ class Panel extends StatelessWidget {
       decoration: BoxDecoration(
         color: gradient == null ? (color ?? kSurface) : null,
         gradient: gradient,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border ?? kBorder),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: border ?? (pal.dark ? kBorder : Colors.transparent)),
+        boxShadow: pal.dark || gradient != null ? null : [BoxShadow(color: pal.shadow, blurRadius: 18, offset: const Offset(0, 6), spreadRadius: -6)],
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Padding(padding: padding, child: child),
         ),
@@ -99,7 +189,7 @@ class GradButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: kGradBtn,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: const Color(0xFF7C5CFF).withValues(alpha: .45), blurRadius: 24, offset: const Offset(0, 8), spreadRadius: -8)],
+          boxShadow: [BoxShadow(color: kGlow.withValues(alpha: pal.dark ? .45 : .35), blurRadius: 24, offset: const Offset(0, 8), spreadRadius: -8)],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -145,12 +235,12 @@ class SoftButton extends StatelessWidget {
     final c = danger ? kBad : kText;
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: icon != null ? Icon(icon, size: 18, color: c) : const SizedBox.shrink(),
+      icon: icon != null ? Icon(icon, size: 18, color: c) : SizedBox.shrink(),
       label: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w600)),
       style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
-        side: BorderSide(color: danger ? kBad.withValues(alpha: .5) : const Color(0x29FFFFFF)),
-        backgroundColor: const Color(0x0DFFFFFF),
+        padding: EdgeInsets.symmetric(vertical: 13, horizontal: 14),
+        side: BorderSide(color: danger ? kBad.withValues(alpha: .5) : ink(.12)),
+        backgroundColor: pal.dark ? ink(.04) : kSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
@@ -158,12 +248,13 @@ class SoftButton extends StatelessWidget {
 }
 
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key, this.color = kAccent});
+  const Tag(this.text, {super.key, Color? color}) : _color = color; // ignore: prefer_initializing_formals
   final String text;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? kAccent;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
         child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
       );
@@ -175,23 +266,24 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+        padding: EdgeInsets.fromLTRB(4, 14, 4, 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kText))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kText))),
           ?trailing,
         ]),
       );
 }
 
-const kMutedSmall = TextStyle(color: kMuted, fontSize: 13, height: 1.4);
-const kSmall = TextStyle(color: kText, fontSize: 13.5, height: 1.45);
-const kH3 = TextStyle(color: kText, fontSize: 16.5, fontWeight: FontWeight.w800);
+TextStyle get kMutedSmall => TextStyle(color: kMuted, fontSize: 13, height: 1.4);
+TextStyle get kSmall => TextStyle(color: kText, fontSize: 13.5, height: 1.45);
+TextStyle get kH3 => TextStyle(color: kText, fontSize: 16.5, fontWeight: FontWeight.w800);
 
 /// Texto con <b>negritas</b> (las recomendaciones vienen así de la lógica).
 class RichB extends StatelessWidget {
-  const RichB(this.text, {super.key, this.style = kSmall, this.textAlign = TextAlign.start});
+  const RichB(this.text, {super.key, TextStyle? style, this.textAlign = TextAlign.start}) : _style = style; // ignore: prefer_initializing_formals
+  final TextStyle? _style;
+  TextStyle get style => _style ?? kSmall;
   final String text;
-  final TextStyle style;
   final TextAlign textAlign;
 
   @override
@@ -201,7 +293,7 @@ class RichB extends StatelessWidget {
     var i = 0;
     for (final m in re.allMatches(text)) {
       if (m.start > i) spans.add(TextSpan(text: text.substring(i, m.start)));
-      spans.add(TextSpan(text: m[1], style: const TextStyle(fontWeight: FontWeight.w800)));
+      spans.add(TextSpan(text: m[1], style: TextStyle(fontWeight: FontWeight.w800)));
       i = m.end;
     }
     if (i < text.length) spans.add(TextSpan(text: text.substring(i)));
@@ -211,9 +303,10 @@ class RichB extends StatelessWidget {
 
 /// Lista con viñetas.
 class Bullets extends StatelessWidget {
-  const Bullets(this.items, {super.key, this.style = kSmall});
+  const Bullets(this.items, {super.key, TextStyle? style}) : _style = style; // ignore: prefer_initializing_formals
+  final TextStyle? _style;
+  TextStyle get style => _style ?? kSmall;
   final List<String> items;
-  final TextStyle style;
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,7 +315,7 @@ class Bullets extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(padding: const EdgeInsets.only(top: 7, right: 9), child: Container(width: 5, height: 5, decoration: const BoxDecoration(color: kAccent, shape: BoxShape.circle))),
+                Padding(padding: const EdgeInsets.only(top: 7, right: 9), child: Container(width: 5, height: 5, decoration: BoxDecoration(color: kAccent, shape: BoxShape.circle))),
                 Expanded(child: RichB(t, style: style)),
               ]),
             ),
@@ -280,7 +373,7 @@ class Seg<T> extends StatelessWidget {
               },
               showCheckmark: false,
               labelStyle: TextStyle(color: on ? Colors.white : kText, fontWeight: FontWeight.w600),
-              selectedColor: const Color(0xFF6D4AFF),
+              selectedColor: kAccent,
               backgroundColor: kSurface2,
               side: BorderSide(color: on ? Colors.transparent : kBorder),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -302,7 +395,7 @@ class Stat extends StatelessWidget {
           const SizedBox(height: 4),
           Text.rich(TextSpan(children: [
             TextSpan(text: v, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: valueColor ?? kText)),
-            if (unit != null) TextSpan(text: ' $unit', style: const TextStyle(fontSize: 13, color: kMuted)),
+            if (unit != null) TextSpan(text: ' $unit', style: TextStyle(fontSize: 13, color: kMuted)),
           ])),
           if (sub != null) ...[const SizedBox(height: 4), sub!],
         ]),

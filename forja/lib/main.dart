@@ -17,26 +17,69 @@ import 'ui/train_tab.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, systemNavigationBarColor: kSurface));
   final db = ExerciseDb.fromJson(jsonDecode(await rootBundle.loadString('assets/data/exercises.json')) as Map<String, dynamic>);
   await Figure.load();
   final store = await Store.open(db);
   runApp(ForjaApp(store: store));
 }
 
-class ForjaApp extends StatelessWidget {
+class ForjaApp extends StatefulWidget {
   const ForjaApp({super.key, required this.store});
   final Store store;
 
   @override
+  State<ForjaApp> createState() => _ForjaAppState();
+}
+
+/// Modo claro u oscuro: el que elijas en Perfil, o el del teléfono ("Automático").
+class _ForjaAppState extends State<ForjaApp> with WidgetsBindingObserver {
+  Store get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    store.addListener(_onStore);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    store.removeListener(_onStore);
+    super.dispose();
+  }
+
+  String _mode = '';
+  void _onStore() {
+    final m = store.themeMode;
+    if (m != _mode) setState(() => _mode = m);
+  }
+
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Forja',
-      debugShowCheckedModeBanner: false,
-      theme: forjaTheme(),
-      home: ListenableBuilder(
-        listenable: store,
-        builder: (context, _) => store.profile == null ? Welcome(store: store) : Shell(store: store),
+    final mode = store.themeMode;
+    final dark = mode == 'dark' || (mode == 'auto' && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
+    pal = dark ? Palette.darkPal : Palette.lightPal;
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: pal.surface,
+      systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    ));
+    // La clave rehace toda la interfaz al cambiar de modo, para que ningún color quede del modo anterior
+    return KeyedSubtree(
+      key: ValueKey(dark),
+      child: MaterialApp(
+        title: 'Forja',
+        debugShowCheckedModeBanner: false,
+        theme: forjaTheme(pal),
+        home: ListenableBuilder(
+          listenable: store,
+          builder: (context, _) => store.profile == null ? Welcome(store: store) : Shell(store: store),
+        ),
       ),
     );
   }
@@ -62,7 +105,7 @@ class Welcome extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: kGrad,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [BoxShadow(color: const Color(0xFF7C5CFF).withValues(alpha: .5), blurRadius: 40, spreadRadius: -6)],
+                  boxShadow: [BoxShadow(color: kGlow.withValues(alpha: .5), blurRadius: 40, spreadRadius: -6)],
                 ),
                 child: const Text('🔥', style: TextStyle(fontSize: 48)),
               ),
@@ -70,7 +113,7 @@ class Welcome extends StatelessWidget {
             const SizedBox(height: 22),
             const Text('Forja', textAlign: TextAlign.center, style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: -.5)),
             const SizedBox(height: 8),
-            const Text('Tu rutina de gimnasio, tus calorías y tu progreso.\nGratis y sin cuentas: todo se queda en tu teléfono.',
+            Text('Tu rutina de gimnasio, tus calorías y tu progreso.\nGratis y sin cuentas: todo se queda en tu teléfono.',
                 textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 15.5, height: 1.45)),
             const SizedBox(height: 36),
             const Panel(
@@ -92,7 +135,7 @@ class Welcome extends StatelessWidget {
             const SizedBox(height: 10),
             SoftButton(icon: Icons.folder_open, label: 'Ya usaba Mi Rutina: restaurar mi copia', onPressed: () => Backup.restore(context, store)),
             const SizedBox(height: 10),
-            const Text('En Mi Rutina (la web), ve a Progreso → Guardar copia y elige aquí ese archivo. Se traen tu perfil, entrenamientos, pesos, medidas y fotos.',
+            Text('En Mi Rutina (la web), ve a Progreso → Guardar copia y elige aquí ese archivo. Se traen tu perfil, entrenamientos, pesos, medidas y fotos.',
                 textAlign: TextAlign.center, style: kMutedSmall),
           ],
         ),

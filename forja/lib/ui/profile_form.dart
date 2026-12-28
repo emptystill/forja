@@ -35,18 +35,18 @@ class GoalRecCard extends StatelessWidget {
         RichB(rec.why),
         if (rec.goal == 'recomp') ...[
           const SizedBox(height: 6),
-          const RichB('En la app: elige <b>Ganar músculo</b> y te ajustamos las calorías a mantenimiento.', style: kMutedSmall),
+          RichB('En la app: elige <b>Ganar músculo</b> y te ajustamos las calorías a mantenimiento.', style: kMutedSmall),
         ],
         const SizedBox(height: 8),
         if (ok)
           Text('✓ ${o == rec.target ? 'Tu objetivo coincide con la recomendación.' : 'Tu objetivo es compatible con la recomendación.'}',
-              style: const TextStyle(color: kOk, fontSize: 13.5, fontWeight: FontWeight.w600))
+              style: TextStyle(color: kOk, fontSize: 13.5, fontWeight: FontWeight.w600))
         else ...[
           if (o != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text('⚠️ Has elegido «${kLabels['objetivo']![o]}». Puedes mantenerlo, pero según tus medidas te iría mejor «$label».',
-                  style: const TextStyle(color: kWarn, fontSize: 13.5)),
+                  style: TextStyle(color: kWarn, fontSize: 13.5)),
             ),
           SizedBox(
             width: double.infinity,
@@ -212,7 +212,7 @@ class _ProfileFormState extends State<ProfileForm> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           if (isNew)
-            const Panel(
+            Panel(
               child: Text('Responde estas preguntas y te armamos una rutina, un plan de calorías y macros a tu medida. Todo es gratis y tus datos se guardan solo en tu teléfono.',
                   style: kSmall),
             ),
@@ -230,9 +230,9 @@ class _ProfileFormState extends State<ProfileForm> {
               const SizedBox(height: 6),
               Fold(
                 initiallyExpanded: _cintura.text.isNotEmpty,
-                title: const Text('+ Medidas para estimar tu % de grasa (opcional)', style: TextStyle(color: kAccent, fontSize: 14, fontWeight: FontWeight.w600)),
+                title: Text('+ Medidas para estimar tu % de grasa (opcional)', style: TextStyle(color: kAccent, fontSize: 14, fontWeight: FontWeight.w600)),
                 children: [
-                  const Text(
+                  Text(
                       'Mide con cinta métrica, sin apretar. Cintura: a la altura del ombligo. Cuello: justo debajo de la nuez. Cadera (solo mujeres): en la parte más ancha de los glúteos.',
                       style: kMutedSmall),
                   const SizedBox(height: 10),
@@ -315,18 +315,18 @@ class _ProfileFormState extends State<ProfileForm> {
                       selected: lesiones.contains(v),
                       onSelected: (on) => setState(() => on ? lesiones.add(v) : lesiones.remove(v)),
                       backgroundColor: kSurface2,
-                      selectedColor: const Color(0xFF6D4AFF),
-                      side: const BorderSide(color: kBorder),
+                      selectedColor: kAccent,
+                      side: BorderSide(color: kBorder),
                     ),
                 ]),
               ),
             ]),
           ),
           if (error != null)
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(error!, style: const TextStyle(color: kBad, fontWeight: FontWeight.w600))),
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(error!, style: TextStyle(color: kBad, fontWeight: FontWeight.w600))),
           GradButton(label: isNew ? 'Crear mi plan' : 'Actualizar mi plan', onPressed: _submit, big: true),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'Esta app da recomendaciones generales y no sustituye a un médico, nutricionista o entrenador. Si tienes una condición médica, consulta antes de empezar.',
             style: kMutedSmall,
             textAlign: TextAlign.center,

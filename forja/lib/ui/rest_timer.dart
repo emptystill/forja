@@ -95,17 +95,17 @@ class RestTimerBar extends StatelessWidget {
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
           decoration: BoxDecoration(
-            color: t.finished ? const Color(0xFF14332A) : kSurface2,
+            color: t.finished ? Color.alphaBlend(kOk.withValues(alpha: .18), kSurface) : kSurface2,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: t.finished ? kOk : const Color(0x33FFFFFF)),
-            boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 6))],
+            border: Border.all(color: t.finished ? kOk : ink(.15)),
+            boxShadow: [BoxShadow(color: pal.dark ? Colors.black54 : pal.shadow, blurRadius: 18, offset: const Offset(0, 6))],
           ),
           child: Row(children: [
             SizedBox(
               width: 40,
               height: 40,
               child: Stack(alignment: Alignment.center, children: [
-                CircularProgressIndicator(value: t.fraction, strokeWidth: 4, color: kCyan, backgroundColor: const Color(0x22FFFFFF)),
+                CircularProgressIndicator(value: t.fraction, strokeWidth: 4, color: kCyan, backgroundColor: ink(.13)),
                 Icon(t.finished ? Icons.check : Icons.timer_outlined, size: 18, color: t.finished ? kOk : kText),
               ]),
             ),

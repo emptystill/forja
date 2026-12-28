@@ -241,7 +241,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             Wrap(spacing: 6, runSpacing: 6, children: [
-              if (e.role == 'principal') const Tag('⭐ Ejercicio principal', color: kWarn),
+              if (e.role == 'principal') Tag('⭐ Ejercicio principal', color: kWarn),
               if (e.group != null) Tag('Superserie ${e.group}'),
             ]),
             const SizedBox(height: 6),
@@ -263,7 +263,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
             if (pIdx != null) ...[
               const SizedBox(height: 10),
               RichB('🔁 Superserie: haz una serie de este y pasa a <b>${day.exercises[pIdx].ex.name}</b> sin descansar; descansa después de los dos.',
-                  style: const TextStyle(color: kAccent, fontSize: 13.5, height: 1.4)),
+                  style: TextStyle(color: kAccent, fontSize: 13.5, height: 1.4)),
             ],
             const SizedBox(height: 12),
             Container(
@@ -321,7 +321,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                 title: const Text('Cómo hacerlo', style: TextStyle(fontWeight: FontWeight.w700)),
                 children: [
                   for (var i = 0; i < x.how.length; i++) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${i + 1}. ${x.how[i]}', style: kSmall)),
-                  RichB('⚠️ <b>Error común:</b> ${x.err}', style: const TextStyle(color: kWarn, fontSize: 13.5, height: 1.4)),
+                  RichB('⚠️ <b>Error común:</b> ${x.err}', style: TextStyle(color: kWarn, fontSize: 13.5, height: 1.4)),
                   TextButton.icon(onPressed: () => openUrl(x.videoUrl), icon: const Icon(Icons.play_circle_outline), label: const Text('Ver video')),
                 ],
               ),
@@ -352,15 +352,15 @@ class _WorkoutPageState extends State<WorkoutPage> {
             if (r.volume > 0)
               Panel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Peso total movido', style: kMutedSmall),
+                  Text('Peso total movido', style: kMutedSmall),
                   Text('${fmtNum(r.volume)} kg', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                  const Text('Suma de kilos × repeticiones de todas las series', style: kMutedSmall),
+                  Text('Suma de kilos × repeticiones de todas las series', style: kMutedSmall),
                 ]),
               ),
             if (r.prs.isNotEmpty)
               Panel(
                 border: kWarn.withValues(alpha: .5),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('🔥 Récords de hoy', style: kH3), const SizedBox(height: 8), Bullets(r.prs)]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('🔥 Récords de hoy', style: kH3), const SizedBox(height: 8), Bullets(r.prs)]),
               ),
             if (r.cycleMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(r.cycleMsg, textAlign: TextAlign.center, style: kSmall)),
             if (plan != null)
@@ -506,7 +506,7 @@ class _Plates extends StatelessWidget {
     final k = kg is num ? (kg as num).toDouble() : 0.0;
     Widget body;
     if (k <= 0) {
-      body = const Text('🏋️ Anota el peso total y te digo qué discos poner en cada lado.', style: kSmall);
+      body = Text('🏋️ Anota el peso total y te digo qué discos poner en cada lado.', style: kSmall);
     } else if (k <= bar) {
       body = Text('🏋️ ${kgFmt(k)} kg: ${k == bar ? 'solo la barra, sin discos' : 'menos que la barra sola'}.', style: kSmall);
     } else {
@@ -552,7 +552,7 @@ class _ConfettiState extends State<_Confetti> with SingleTickerProviderStateMixi
   final _rnd = math.Random();
   late final _bits = List.generate(60, (i) => (_rnd.nextDouble(), _rnd.nextDouble() * .4, (_rnd.nextDouble() - .5) * 160, _rnd.nextDouble() * 6.28, i % 6));
 
-  static const _cols = [Color(0xFFA855F7), Color(0xFF6366F1), Color(0xFF22D3EE), Color(0xFF34D399), Color(0xFFFBBF24), Color(0xFFFB7185)];
+  static const _cols = [Color(0xFFFF4D1F), Color(0xFFFF7A2F), Color(0xFFFFB020), Color(0xFF34D399), Color(0xFF60A5FA), Color(0xFFFB7185)];
 
   @override
   void dispose() {

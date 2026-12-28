@@ -84,7 +84,7 @@ class ProfileTab extends StatelessWidget {
     final lb = store.lastBackup;
     String num(double v) => fmtNum(v, v % 1 == 0 ? 0 : 1);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 110),
       children: [
         Panel(
           onTap: onEditProfile,
@@ -94,19 +94,19 @@ class ProfileTab extends StatelessWidget {
                 width: 52,
                 height: 52,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: kGrad),
-                child: Text(p.nombre.isNotEmpty ? p.nombre[0].toUpperCase() : '💪', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: kGrad),
+                child: Text(p.nombre.isNotEmpty ? p.nombre[0].toUpperCase() : '💪', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p.nombre.isNotEmpty ? p.nombre : 'Tu perfil', style: kH3),
                   Text('${p.sexo == 'hombre' ? 'Hombre' : 'Mujer'} · ${num(p.edad)} años · ${num(p.altura)} cm · ${num(p.peso)} kg', style: kMutedSmall),
                 ]),
               ),
-              const Icon(Icons.edit_outlined, color: kMuted),
+              Icon(Icons.edit_outlined, color: kMuted),
             ]),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [
               Tag(kLabels['objetivo']![p.objetivo] ?? p.objetivo),
               Tag(kLabels['nivel']![p.nivel]!, color: kCyan),
@@ -118,28 +118,40 @@ class ProfileTab extends StatelessWidget {
           ]),
         ),
         SoftButton(icon: Icons.edit_outlined, label: 'Editar perfil y plan', onPressed: onEditProfile),
-        const SectionTitle('💾 Copia de seguridad'),
+        SectionTitle('💾 Copia de seguridad'),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const RichB(
+            RichB(
                 'Tus datos (perfil, entrenamientos, pesos, medidas y fotos) se guardan <b>solo en este teléfono</b>. Si lo cambias o desinstalas la app, se pierden.'),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             const RichB('Guarda una copia en <b>Google Drive</b>, en tu correo o envíatela por <b>WhatsApp</b>. Sirve también en la versión web de Mi Rutina.'),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(lb != null ? '✓ Última copia: ${fmtDate(tsIso(lb))}' : '⚠️ Aún no has hecho ninguna copia.',
                 style: TextStyle(color: lb != null ? kOk : kWarn, fontWeight: FontWeight.w600, fontSize: 13.5)),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             GradButton(icon: Icons.save_alt, label: 'Guardar copia en el teléfono', onPressed: () => Backup.saveToPhone(context, store)),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Row(children: [
               Expanded(child: SoftButton(icon: Icons.share, label: 'Compartir', onPressed: () => Backup.share(context, store))),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(child: SoftButton(icon: Icons.folder_open, label: 'Restaurar', onPressed: () => Backup.restore(context, store))),
             ]),
           ]),
         ),
-        const SectionTitle('🔄 Actualizaciones'),
-        const UpdateCard(),
+        SectionTitle('🎨 Apariencia'),
+        Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Seg<String>(
+              options: const [('auto', 'Automático'), ('light', 'Claro'), ('dark', 'Oscuro')],
+              value: store.themeMode,
+              onChanged: (v) => store.setPref('theme', v),
+            ),
+            const SizedBox(height: 8),
+            Text('Automático sigue el modo del teléfono.', style: kMutedSmall),
+          ]),
+        ),
+        SectionTitle('🔄 Actualizaciones'),
+        UpdateCard(),
         const SectionTitle('Tus datos'),
         SoftButton(
           danger: true,
@@ -152,7 +164,7 @@ class ProfileTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: 24),
-        const Text(
+        Text(
           'Forja da recomendaciones generales y no sustituye a un médico, nutricionista o entrenador. Si tienes una condición médica, consulta antes de empezar.\n\n'
           'Fotos de ejercicios: free-exercise-db (dominio público).\nVersión $kVersion',
           style: kMutedSmall,
@@ -210,7 +222,7 @@ class UpdateCard extends StatelessWidget {
             ],
             if (u.error != null) ...[
               const SizedBox(height: 8),
-              Text(u.error!, style: const TextStyle(color: kWarn, fontSize: 13.5)),
+              Text(u.error!, style: TextStyle(color: kWarn, fontSize: 13.5)),
             ],
           ]),
         );
