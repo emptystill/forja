@@ -172,6 +172,33 @@ function buildProps(scene, fig) {
         const leg = mesh(new BoxGeometry(0.04, seatY, 0.04), M('#5e4433', 0.7), scene); leg.position.set(x0 + dx, seatY / 2, dz);
       }
       const back = mesh(new BoxGeometry(0.05, 0.5, 0.46), M('#7a5a43', 0.7), scene); back.position.set(x0 + w - 0.03, seatY + 0.27, 0);
+    } else if (pr.t === 'bench') {
+      const x0 = (pr.x - 100) * U, topY = (120 - pr.y) * U, w = pr.w * U;
+      const top = mesh(new BoxGeometry(w, 0.08, 0.42), M('#8a6548', 0.7), scene); top.position.set(x0 + w / 2, topY - 0.04, 0);
+      for (const [dx, dz] of [[0.04, 0.16], [w - 0.04, 0.16], [0.04, -0.16], [w - 0.04, -0.16]]) {
+        const leg = mesh(new BoxGeometry(0.05, topY - 0.08, 0.05), M('#5e4433', 0.7), scene); leg.position.set(x0 + dx, (topY - 0.08) / 2, dz);
+      }
+    } else if (pr.t === 'rail') {
+      // De perfil: dos paralelas a los lados de la persona. De frente: una barra fija delante de las manos.
+      const x1 = (pr.x1 - 100) * U, x2 = (pr.x2 - 100) * U, y = (120 - pr.y) * U, len = x2 - x1;
+      for (const z of fig.face === 0 ? [0] : [0.24, -0.24]) {
+        const bar = mesh(new CylinderGeometry(0.02, 0.02, len + 0.1, 16), M('#cfd4dc', 0.35, 0.7), scene);
+        bar.rotation.z = Math.PI / 2; bar.position.set((x1 + x2) / 2, y, z);
+        for (const x of [x1, x2]) {
+          const post = mesh(new CylinderGeometry(0.025, 0.025, y, 12), M('#4b5563', 0.6, 0.3), scene); post.position.set(x, y / 2, z);
+        }
+      }
+    } else if (pr.t === 'bar') {
+      // De perfil: barra que atraviesa la escena (de delante hacia atrás), con postes en los extremos.
+      // En 3D los postes quedan a los lados y no tapan a la persona, así que van siempre.
+      const x = (pr.x - 100) * U, y = (120 - pr.y) * U, r = (pr.r || 3) * U * 0.8;
+      const bar = mesh(new CylinderGeometry(r, r, 1.1, 16), M('#cfd4dc', 0.35, 0.7), scene);
+      bar.rotation.x = Math.PI / 2; bar.position.set(x, y, 0);
+      {
+        for (const z of [0.55, -0.55]) {
+          const post = mesh(new CylinderGeometry(0.025, 0.025, y, 12), M('#4b5563', 0.6, 0.3), scene); post.position.set(x, y / 2, z);
+        }
+      }
     } else if (pr.t === 'towel') {
       const a = seg(scene, 1.8, 1.8, M('#f3f4f6', 0.95)), b = seg(scene, 1.8, 1.8, M('#f3f4f6', 0.95));
       const anchor = to3(pr.from).setX((174 - 100) * U - 0.02);

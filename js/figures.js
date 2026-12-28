@@ -663,7 +663,8 @@
     if (threeState !== 'idle') return;
     if (!webglOK()) { threeState = 'failed'; return; }
     threeState = 'loading';
-    import('./vendor/fig3d.js')
+    // Ruta desde la página (no desde este archivo, que está en js/): sirve igual empaquetada o no
+    import(new URL('vendor/fig3d.js', document.baseURI).href)
       .then((m) => { if (m.init()) { three = m; threeState = 'ready'; } else threeState = 'failed'; })
       .catch(() => { threeState = 'failed'; });
   }
