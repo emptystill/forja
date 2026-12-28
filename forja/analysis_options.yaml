@@ -1,0 +1,10 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Los textos largos de la lógica se componen como en la versión web, con +.
+    prefer_interpolation_to_compose_strings: false

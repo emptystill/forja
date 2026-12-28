@@ -1,0 +1,161 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../logic/plan.dart';
+import '../logic/training.dart';
+import '../state/store.dart';
+import '../version.dart';
+import 'common.dart';
+
+/// Copia de seguridad: guardar en el teléfono, compartir y restaurar.
+class Backup {
+  static String fileName() => 'forja-copia-${todayIso()}.json';
+
+  /// Guarda la copia donde el usuario elija (Descargas, Drive…).
+  static Future<void> saveToPhone(BuildContext context, Store store) async {
+    try {
+      final json = await store.exportJson();
+      final uri = await FilePicker.saveFile(fileName: fileName(), bytes: Uint8List.fromList(utf8.encode(json)), mimeType: 'application/json');
+      if (context.mounted) toast(context, uri == null ? 'No se guardó la copia' : '💾 Copia guardada');
+    } catch (_) {
+      if (context.mounted) toast(context, 'No se pudo guardar la copia');
+    }
+  }
+
+  /// Comparte la copia (WhatsApp, correo, Drive…).
+  static Future<void> share(BuildContext context, Store store) async {
+    try {
+      final json = await store.exportJson();
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/${fileName()}');
+      await f.writeAsString(json, flush: true);
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], title: 'Copia de Forja'));
+    } catch (_) {
+      if (context.mounted) toast(context, 'No se pudo compartir la copia');
+    }
+  }
+
+  /// Restaura una copia de Forja o de Mi Rutina (la versión web).
+  static Future<bool> restore(BuildContext context, Store store) async {
+    final files = await FilePicker.pickFiles(dialogTitle: 'Elige la copia');
+    if (files.isEmpty) return false;
+    String text;
+    try {
+      text = utf8.decode(await files.first.readAsBytes());
+    } catch (_) {
+      if (context.mounted) toast(context, 'El archivo no es una copia válida');
+      return false;
+    }
+    final b = Store.parseBackup(text);
+    if (b == null) {
+      if (context.mounted) toast(context, 'El archivo no es una copia válida');
+      return false;
+    }
+    if (!context.mounted) return false;
+    final when = b.created != null && b.created!.length >= 10 ? fmtDate(b.created!.substring(0, 10)) : null;
+    final n = (b.state['history'] as List?)?.length ?? 0;
+    final ok = await confirm(
+      context,
+      '¿Restaurar esta copia${when != null ? ' del $when' : ''}? Tiene $n entrenamientos${b.photos != null ? ' y ${b.photos!.length} fotos' : ''}.${store.profile != null ? ' Reemplazará los datos actuales de este teléfono.' : ''}',
+      ok: 'Restaurar',
+    );
+    if (!ok) return false;
+    final failed = await store.restore(b);
+    if (context.mounted) toast(context, failed > 0 ? '✅ Copia restaurada ($failed fotos no se pudieron leer)' : '✅ Copia restaurada');
+    return true;
+  }
+}
+
+class ProfileTab extends StatelessWidget {
+  const ProfileTab({super.key, required this.store, required this.onEditProfile});
+  final Store store;
+  final VoidCallback onEditProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = store.profile!;
+    final lb = store.lastBackup;
+    String num(double v) => fmtNum(v, v % 1 == 0 ? 0 : 1);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+      children: [
+        Panel(
+          onTap: onEditProfile,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: kGrad),
+                child: Text(p.nombre.isNotEmpty ? p.nombre[0].toUpperCase() : '💪', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.nombre.isNotEmpty ? p.nombre : 'Tu perfil', style: kH3),
+                  Text('${p.sexo == 'hombre' ? 'Hombre' : 'Mujer'} · ${num(p.edad)} años · ${num(p.altura)} cm · ${num(p.peso)} kg', style: kMutedSmall),
+                ]),
+              ),
+              const Icon(Icons.edit_outlined, color: kMuted),
+            ]),
+            const SizedBox(height: 12),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              Tag(kLabels['objetivo']![p.objetivo] ?? p.objetivo),
+              Tag(kLabels['nivel']![p.nivel]!, color: kCyan),
+              Tag('${p.dias} días', color: kCyan),
+              Tag('${p.duracion >= 75 ? '75+' : p.duracion} min', color: kCyan),
+              Tag(kLabels['lugar']![p.lugar]!, color: kCyan),
+              if (p.lesiones.isNotEmpty) Tag('Cuidado: ${p.lesiones.join(', ')}', color: kWarn),
+            ]),
+          ]),
+        ),
+        SoftButton(icon: Icons.edit_outlined, label: 'Editar perfil y plan', onPressed: onEditProfile),
+        const SectionTitle('💾 Copia de seguridad'),
+        Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const RichB(
+                'Tus datos (perfil, entrenamientos, pesos, medidas y fotos) se guardan <b>solo en este teléfono</b>. Si lo cambias o desinstalas la app, se pierden.'),
+            const SizedBox(height: 6),
+            const RichB('Guarda una copia en <b>Google Drive</b>, en tu correo o envíatela por <b>WhatsApp</b>. Sirve también en la versión web de Mi Rutina.'),
+            const SizedBox(height: 8),
+            Text(lb != null ? '✓ Última copia: ${fmtDate(tsIso(lb))}' : '⚠️ Aún no has hecho ninguna copia.',
+                style: TextStyle(color: lb != null ? kOk : kWarn, fontWeight: FontWeight.w600, fontSize: 13.5)),
+            const SizedBox(height: 12),
+            GradButton(icon: Icons.save_alt, label: 'Guardar copia en el teléfono', onPressed: () => Backup.saveToPhone(context, store)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: SoftButton(icon: Icons.share, label: 'Compartir', onPressed: () => Backup.share(context, store))),
+              const SizedBox(width: 8),
+              Expanded(child: SoftButton(icon: Icons.folder_open, label: 'Restaurar', onPressed: () => Backup.restore(context, store))),
+            ]),
+          ]),
+        ),
+        const SectionTitle('Tus datos'),
+        SoftButton(
+          danger: true,
+          icon: Icons.delete_forever_outlined,
+          label: 'Borrar todos mis datos',
+          onPressed: () async {
+            if (await confirm(context, '¿Seguro? Se borrará tu perfil, historial, pesos y fotos. No se puede deshacer.', ok: 'Borrar todo', danger: true)) {
+              await store.resetAll();
+            }
+          },
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'Forja da recomendaciones generales y no sustituye a un médico, nutricionista o entrenador. Si tienes una condición médica, consulta antes de empezar.\n\n'
+          'Fotos de ejercicios: free-exercise-db (dominio público).\nVersión $kVersion',
+          style: kMutedSmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
