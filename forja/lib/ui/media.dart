@@ -84,6 +84,11 @@ class Figure {
         ys.add(pr.n('y') - 36);
       }
       if (pr.t == 'wall') xs.add(pr.raw['side'] == 'r' ? pr.n('x') + 12 : pr.n('x') - 12);
+      if (pr.t == 'bench') {
+        xs.addAll([pr.n('x'), pr.n('x') + pr.n('w')]);
+        ys.add(pr.n('y'));
+      }
+      if (pr.t == 'bar' || pr.t == 'rail') ys.add(pr.n('y') - 6);
     }
     var x0 = xs.reduce(math.min) - 14, x1 = xs.reduce(math.max) + 14;
     var y0 = ys.reduce(math.min) - 16;
@@ -180,6 +185,19 @@ class FigurePainter extends CustomPainter {
             _rect(c, x + 3, y + 6, 4, 120 - y - 6, const Color(0xFF5E4433));
             _rect(c, x + 33, y + 6, 4, 120 - y - 6, const Color(0xFF5E4433));
             _rect(c, x + 33, y - 34, 5, 34, const Color(0xFF6B4E3A), 2);
+          case 'bench':
+            final x = pr.n('x'), y = pr.n('y'), w = pr.n('w');
+            _rect(c, x + 3, y + 6, 4, 120 - y - 6, const Color(0xFF5E4433));
+            _rect(c, x + w - 7, y + 6, 4, 120 - y - 6, const Color(0xFF5E4433));
+            _rect(c, x, y, w, 6, const Color(0xFF7A5A43), 2);
+          case 'rail':
+            final x1 = pr.n('x1'), x2 = pr.n('x2'), y = pr.n('y');
+            _rect(c, x1 - 1.5, y, 3, 120 - y, const Color(0xFF4B5563));
+            _rect(c, x2 - 1.5, y, 3, 120 - y, const Color(0xFF4B5563));
+            _rect(c, x1 - 4, y - 2, x2 - x1 + 8, 4, const Color(0xFF9CA3AF), 2);
+          case 'bar':
+            final x = pr.n('x'), y = pr.n('y');
+            if (pr.raw['post'] != false) _rect(c, x - 1.5, y, 3, 120 - y, const Color(0xFF3A4250));
           case 'towel':
             final from = Offset(((pr.raw['from'] as List)[0] as num).toDouble(), ((pr.raw['from'] as List)[1] as num).toDouble());
             final h = pose[pr.raw['to'] as String]!;
@@ -197,7 +215,15 @@ class FigurePainter extends CustomPainter {
         }
         continue;
       }
-      if (pr.t == 'bag') {
+      if (pr.t == 'bar') {
+        final at = Offset(pr.n('x'), pr.n('y'));
+        final r = pr.raw.containsKey('r') ? pr.n('r') : 3.0;
+        c.drawCircle(at, r, Paint()..color = const Color(0xFF9CA3AF));
+        c.drawCircle(at, r, Paint()
+          ..color = const Color(0xFF6B7280)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1);
+      } else if (pr.t == 'bag') {
         final h = pose[pr.raw['at'] as String]!;
         c.save();
         c.translate(h.dx - 8, h.dy - 3);
