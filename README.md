@@ -72,6 +72,7 @@ Quedará con su propio ícono, como cualquier otra app, y funciona sin conexión
 | `js/app.js` | Interfaz, guardado y temporizador |
 | `js/figures.js` | Animaciones propias de los ejercicios sin foto (2D de respaldo y carga del 3D) |
 | `src3d/fig3d.js` | Código de las figuras 3D (usa Three.js) |
+| `src3d/mannequin.js` | El maniquí 3D por piezas rígidas (no se deforma ni se retuerce) |
 | `vendor/fig3d.js` | Figuras 3D ya empaquetadas (se cargan solo cuando hacen falta) |
 | `sw.js` | Funcionamiento sin conexión |
 | `build.py` | Junta todo en `publicar/` (lo ejecuta GitHub al publicar) |
