@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../logic/models.dart';
 import 'common.dart';
@@ -111,7 +112,7 @@ class Figure {
 class _C {
   static const skin = Color(0xFFE7B08A), skinFar = Color(0xFFC58F68), skinShade = Color(0xFFD39C76);
   static const shirt = Color(0xFF4F7CFF), shirtFar = Color(0xFF3A60D0), shorts = Color(0xFF232A36), shortsFar = Color(0xFF181E28);
-  static const shoe = Color(0xFFF1F3F6), shoeFar = Color(0xFFC9CED6), sole = Color(0xFF9AA3B0), hair = Color(0xFF2B1D14), eye = Color(0xFF1B1B1B);
+  static const shoe = Color(0xFFF1F3F6), shoeFar = Color(0xFFC9CED6), hair = Color(0xFF2B1D14), eye = Color(0xFF1B1B1B);
 }
 
 Offset _unit(Offset a) {
@@ -250,306 +251,48 @@ class FigurePainter extends CustomPainter {
     }
   }
 
-  // ---------- Persona (ilustración 2D, igual que js2d) ----------
-  // Siluetas con forma de músculo, ropa, manos, zapatillas y cara; un solo contorno por pieza y sombreado suave.
-
-  static const _ink = Color(0xFF1D1712);
-  static const _white = Color(0xFFFBF8F4), _lip = Color(0xFFA5584E);
-
-  static const _upper = [[0.0, 3.9], [0.15, 4.2], [0.35, 4.0], [0.65, 3.4], [0.9, 2.9], [1.0, 2.8]];
-  static const _sleeve = [[-0.05, 4.7], [0.12, 4.9], [0.3, 4.7], [0.46, 4.4]];
-  static const _fore = [[0.0, 2.8], [0.15, 3.3], [0.32, 3.2], [0.7, 2.5], [1.0, 2.1]];
-  static const _thigh = [[0.0, 5.8], [0.2, 5.9], [0.5, 5.3], [0.85, 4.2], [1.0, 3.9]];
-  static const _shortsLeg = [[0.0, 6.1], [0.15, 6.2], [0.32, 5.9], [0.44, 5.7]];
-  // Pantorrilla: más abultada por detrás (tercer valor)
-  static const _shin = [[0.0, 3.8, 3.7], [0.18, 3.6, 4.6], [0.35, 3.4, 4.5], [0.7, 2.7, 2.9], [1.0, 2.3, 2.3]];
-
-  static double _r2(List<double> p) => p.length > 2 ? p[2] : p[1];
-
-  /// Contorno suave que pasa por los puntos (curvas cuadráticas por los puntos medios).
-  static Path _smooth(List<Offset> pts) {
-    final n = pts.length;
-    Offset mid(int i) => Offset.lerp(pts[i % n], pts[(i + 1) % n], .5)!;
-    final m0 = mid(0);
-    final path = Path()..moveTo(m0.dx, m0.dy);
-    for (var i = 1; i <= n; i++) {
-      final q = pts[i % n], m = mid(i);
-      path.quadraticBezierTo(q.dx, q.dy, m.dx, m.dy);
-    }
-    return path..close();
+  /// Segmento con volumen: cápsula que se estrecha de radio ra (en a) a rb (en b).
+  void _capsule(Canvas c, Offset a, Offset b, double ra, double rb, Color col) {
+    final paint = Paint()..color = col;
+    final n = _perp(_unit(b - a));
+    final path = Path()
+      ..moveTo((a + n * ra).dx, (a + n * ra).dy)
+      ..lineTo((b + n * rb).dx, (b + n * rb).dy)
+      ..lineTo((b - n * rb).dx, (b - n * rb).dy)
+      ..lineTo((a - n * ra).dx, (a - n * ra).dy)
+      ..close();
+    c.drawPath(path, paint);
+    c.drawCircle(a, ra, paint);
+    c.drawCircle(b, rb, paint);
   }
-
-  /// Pieza con perfil a lo largo de a→b: [t, radio delante, radio detrás]; "delante" = lado n.
-  static List<Offset> _shape(Offset a, Offset b, List<List<double>> prof, [Offset? n0]) {
-    final d = b - a;
-    final l = d.distance == 0 ? 1.0 : d.distance;
-    final u = d / l;
-    final n = n0 ?? _perp(u);
-    final left = <Offset>[], right = <Offset>[];
-    for (final p in prof) {
-      final c = a + u * (p[0] * l);
-      left.add(c + n * p[1]);
-      right.add(c - n * _r2(p));
-    }
-    Offset tip(double t, double r) => a + u * (t * l) + u * (r * (t > .5 ? .85 : -.85));
-    final p0 = prof.first, pn = prof.last;
-    return [tip(p0[0], math.max(p0[1], _r2(p0))), ...left, tip(pn[0], math.max(pn[1], _r2(pn))), ...right.reversed];
-  }
-
-  static List<Offset> _ellPts(Offset c, double rx, double ry, Offset u) {
-    final n = _perp(u);
-    return List.generate(14, (i) {
-      final a = i / 14 * math.pi * 2;
-      return c + u * (math.cos(a) * ry) + n * (math.sin(a) * rx);
-    });
-  }
-
-  static List<List<double>> _sym(List<List<double>> p) => [for (final e in p) [e[0], e[1], e[1]]];
 
   void _person(Canvas c, Map<String, Pt> p) {
     final front = fig.face == 0;
     final face = front ? 1.0 : fig.face.toDouble();
-    final grip = fig.props.any((pr) => const ['bar', 'rail', 'dumbbell', 'towel', 'bag'].contains(pr.t));
-    final hip = p['hip']!, neck = p['neck']!;
-    final torsoDir = _unit(hip - neck);
-    final shoulder = neck + torsoDir * 2.5;
-    final up = -torsoDir;
-    // "Delante" del cuerpo (de perfil): perpendicular al tronco hacia donde mira
-    final fwd = front ? const Offset(1, 0) : Offset(-up.dy, up.dx) * face;
-    Color col(Color near, Color far, bool isFar) => isFar && !front ? far : near;
-
-    final outline = Paint()
-      ..color = _ink.withValues(alpha: .55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .6
-      ..strokeJoin = StrokeJoin.round;
-    final groupLine = Paint()
-      ..color = _ink.withValues(alpha: .6)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeJoin = StrokeJoin.round;
-
-    // Grupo en curso: piezas que comparten un solo contorno
-    List<(Path, Color)>? shapes;
-    List<Path>? shades;
-    List<void Function()>? extras;
-    void begin() {
-      shapes = [];
-      shades = [];
-      extras = [];
-    }
-
-    void end() {
-      for (final s in shapes!) {
-        c.drawPath(s.$1, groupLine);
-      }
-      for (final s in shapes!) {
-        c.drawPath(s.$1, Paint()..color = s.$2);
-      }
-      if (shades!.isNotEmpty) {
-        var bounds = shades!.first.getBounds();
-        for (final s in shades!) {
-          bounds = bounds.expandToInclude(s.getBounds());
-        }
-        c.saveLayer(bounds.inflate(1), Paint()..color = Colors.black.withValues(alpha: .13));
-        for (final s in shades!) {
-          c.drawPath(s, Paint()..color = Colors.black);
-        }
-        c.restore();
-      }
-      for (final e in extras!) {
-        e();
-      }
-      shapes = shades = extras = null;
-    }
-
-    void fill(List<Offset> pts, Color color) {
-      final path = _smooth(pts);
-      if (shapes != null) {
-        shapes!.add((path, color));
-      } else {
-        c.drawPath(path, Paint()..color = color);
-        c.drawPath(path, outline);
-      }
-    }
-
-    // Sombra suave del lado contrario a la luz (luz arriba a la izquierda)
-    void shade(Offset a, Offset b, List<List<double>> prof) {
-      final n = _perp(_unit(b - a));
-      final away = (n.dx * -.6 + n.dy * -.8) > 0 ? -1 : 1;
-      final strip = [
-        for (final e in prof)
-          [e[0], math.max(away > 0 ? e[1] : _r2(e) * .15, .01), math.max(away > 0 ? -(e[1] * .15) : _r2(e), .01)],
-      ];
-      final path = _smooth(_shape(a, b, strip));
-      if (shades != null) {
-        shades!.add(path);
-      } else {
-        c.drawPath(path, Paint()..color = Colors.black.withValues(alpha: .13));
-      }
-    }
-
-    void stroke(Path path, Color color, double w, {double alpha = 1}) => c.drawPath(
-        path,
-        Paint()
-          ..color = color.withValues(alpha: alpha)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = w
-          ..strokeCap = StrokeCap.round);
-
-    void hand(Offset e, Offset h, bool far) {
-      final u = _unit(h - e), n = _perp(u), sk = col(_C.skin, _C.skinFar, far);
-      if (grip) {
-        fill(_ellPts(h + u * 1.6, 2.6, 3.0, u), sk);
-      } else {
-        final tip = h + u * 6.2;
-        fill([h + n * 2.0, h + u * 3.2 + n * 2.3, tip + n * 1.1, tip + u * .6, tip + n * -1.1, h + u * 3.0 + n * -2.2, h + n * -2.0], sk);
-        // pulgar
-        final th = h + u * 2.2 + n * (front ? 2.2 : -2.0 * face);
-        fill(_shape(h + u * .8, th, [[0, 1.1, 1.1], [1, .9, .9]]), sk);
-      }
-    }
-
-    // De frente, cada brazo sale de su hombro y cada pierna de su cadera (no del centro)
-    final side = _perp(torsoDir);
-    double dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
-    Offset shAt(Offset e) => front ? shoulder + side * (dot(e - shoulder, side) > 0 ? 8.6 : -8.6) : shoulder;
-    Offset hipAt(Offset k) => front ? hip + side * (dot(k - hip, side) > 0 ? 4.6 : -4.6) : hip;
+    final hip = p['hip']!, neck = p['neck']!, head = p['head']!;
+    final shoulder = neck + _unit(hip - neck) * 2;
 
     void arm(Offset e, Offset h, bool far) {
-      final sk = col(_C.skin, _C.skinFar, far);
-      final sh = shAt(e);
-      begin();
-      fill(_shape(sh, e, _sym(_upper)), sk);
-      shade(sh, e, _sym(_upper));
-      fill(_shape(e, h, _sym(_fore)), sk);
-      shade(e, h, _sym(_fore));
-      hand(e, h, far);
-      fill(_shape(sh, e, _sym(_sleeve)), col(_C.shirt, _C.shirtFar, far));
-      end();
-    }
-
-    void shoe(Offset k, Offset a, bool far) {
-      final s = _unit(a - k);
-      final floor = a.dy >= 108, prone = floor && s.dy.abs() < .6;
-      Offset dir;
-      if (front) {
-        dir = _unit(Offset(a.dx < hip.dx ? -.35 : .35, 1));
-      } else if (prone) {
-        dir = _unit(const Offset(0, 1) + s * .4);
-      } else if (floor) {
-        dir = Offset(face, 0);
-      } else {
-        dir = _unit(Offset(s.dy, -s.dx) * face + s * .3);
-      }
-      final color = col(_C.shoe, _C.shoeFar, far);
-      if (front) {
-        fill(_shape(a - dir * .5, a + dir * 4.5, [[0, 3.3, 3.3], [1, 2.9, 2.9]]), color);
-        return;
-      }
-      // Perfil de zapatilla: talón, empeine, puntera y suela
-      var upv = _perp(dir);
-      if (dot(upv, s) > 0) upv = -upv;
-      Offset q(double x, double y) => a + dir * x + upv * y;
-      fill([q(-3.4, 1.2), q(-2.4, 3.6), q(1.5, 3.4), q(5.5, 1.8), q(9.2, .4), q(9.6, -1.6), q(9.0, -3.0), q(-3.3, -3.0), q(-3.8, -1.0)], color);
-      extras?.add(() {
-        stroke(Path()..moveTo(q(-3.6, -2).dx, q(-3.6, -2).dy)..lineTo(q(9.4, -2).dx, q(9.4, -2).dy), _C.sole, 1.7);
-        stroke(Path()..moveTo(q(1.2, 2.4).dx, q(1.2, 2.4).dy)..lineTo(q(4.6, 1).dx, q(4.6, 1).dy), _C.sole, .7);
-      });
+      final sk = far && !front ? _C.skinFar : _C.skin;
+      _capsule(c, shoulder, e, 3.7, 3.1, sk);
+      _capsule(c, e, h, 3.1, 2.4, sk);
+      c.drawCircle(h, 3, Paint()..color = sk);
+      _capsule(c, shoulder, Offset.lerp(shoulder, e, .45)!, 4.4, 4.1, far && !front ? _C.shirtFar : _C.shirt);
     }
 
     void leg(Offset k, Offset a, bool far) {
-      final sk = col(_C.skin, _C.skinFar, far);
-      final hp = hipAt(k);
-      begin();
-      // Delante de la pierna = hacia donde mira el cuerpo (la pantorrilla abulta por detrás)
-      var n = _perp(_unit(a - k));
-      if (!front && dot(n, fwd) < 0) n = -n;
-      fill(_shape(hp, k, _sym(_thigh)), sk);
-      shade(hp, k, _sym(_thigh));
-      fill(_shape(k, a, _shin, front ? null : n), sk);
-      shade(k, a, [for (final e in _shin) [e[0], math.max(e[1], e[2]), math.max(e[1], e[2])]]);
-      fill(_shape(hp, k, _sym(_shortsLeg)), col(_C.shorts, _C.shortsFar, far));
-      shoe(k, a, far);
-      end();
+      final dark = far && !front;
+      final sk = dark ? _C.skinFar : _C.skin;
+      _capsule(c, hip, k, 5.6, 4.3, sk);
+      _capsule(c, k, a, 4.2, 3.1, sk);
+      _capsule(c, hip, Offset.lerp(hip, k, front ? .38 : .45)!, 6, 5.2, dark ? _C.shortsFar : _C.shorts);
+      final s = _unit(a - k);
+      final dir = front ? _unit(Offset(a.dx < hip.dx ? -.5 : .5, 1)) : Offset(s.dy, -s.dx) * face;
+      final toe = a + dir * (front ? 5 : 9);
+      final heel = a - dir * (front ? 1 : 2.5);
+      _capsule(c, heel, toe, 3.3, 2.8, dark ? _C.shoeFar : _C.shoe);
     }
 
-    // Tronco: de perfil, pecho delante y espalda detrás; de frente, simétrico
-    void torso() {
-      final prof = front
-          ? [[-.06, 7.5, 7.5], [.02, 11.0, 11.0], [.14, 11.4, 11.4], [.35, 10.2, 10.2], [.6, 8.4, 8.4], [.85, 8.8, 8.8], [1.05, 9.0, 9.0], [1.12, 6.5, 6.5]]
-          : [[-.12, 3.0, 4.0], [-.02, 6.2, 7.0], [.15, 7.6, 7.2], [.32, 7.9, 6.6], [.55, 6.6, 5.6], [.75, 6.4, 5.4], [.92, 6.6, 7.0], [1.05, 6.2, 7.2], [1.13, 4.0, 5.0]];
-      final n = front ? _perp(torsoDir) : fwd;
-      begin();
-      fill(_shape(shoulder, hip, prof, n), _C.shirt);
-      shade(shoulder, hip, [for (final e in prof) [e[0], math.max(e[1], e[2]), math.max(e[1], e[2])]]);
-      // Pantalón corto: la parte de abajo del tronco
-      final low = [for (final e in prof.where((e) => e[0] >= .8)) [e[0], e[1] + .25, e[2] + .25]];
-      fill(_shape(shoulder, hip, [[.8, low[0][1], low[0][2]], ...low], n), _C.shorts);
-      end();
-    }
-
-    void head() {
-      final hd = p['head']!;
-      final hu = _unit(hd - neck); // arriba de la cabeza
-      // Cuello
-      fill(_shape(neck + hu * -1, neck + hu * 7, [[0, 3.6, 3.6], [.5, 3.2, 3.3], [1, 3.2, 3.3]]), _C.skinShade);
-      if (front) {
-        final sd = _perp(hu);
-        Offset f(double x, double y) => hd + sd * x + hu * y;
-        fill([f(-6.4, 1), f(-6.2, 5), f(-3.5, 7.6), f(0, 8.2), f(3.5, 7.6), f(6.2, 5), f(6.4, 1), f(5.6, -3.6), f(3.4, -6.4), f(0, -7.3), f(-3.4, -6.4), f(-5.6, -3.6)], _C.skin);
-        for (final s in [-1.0, 1.0]) {
-          c.drawCircle(f(s * 6.6, -.4), 1.5, Paint()..color = _C.skinShade);
-          c.drawCircle(f(s * 6.6, -.4), 1.5, outline);
-        }
-        fill([f(-6.6, 1.5), f(-6.4, 6), f(-3, 8.9), f(0, 9.3), f(3, 8.9), f(6.4, 6), f(6.6, 1.5), f(5.2, 4.6), f(0, 5.6), f(-5.2, 4.6)], _C.hair);
-        for (final s in [-1.0, 1.0]) {
-          c.drawOval(Rect.fromCenter(center: f(s * 2.5, .6), width: 2.5, height: 1.9), Paint()..color = _white);
-          c.drawCircle(f(s * 2.5, .5), .65, Paint()..color = _C.eye);
-          final b0 = f(s * 1.4, 2.5), b1 = f(s * 2.6, 3.1), b2 = f(s * 3.8, 2.4);
-          stroke(Path()..moveTo(b0.dx, b0.dy)..quadraticBezierTo(b1.dx, b1.dy, b2.dx, b2.dy), _C.hair, .8);
-        }
-        final n0 = f(0, 0), n1 = f(-.7, -2.4), n2 = f(.4, -2.6);
-        stroke(Path()..moveTo(n0.dx, n0.dy)..lineTo(n1.dx, n1.dy)..lineTo(n2.dx, n2.dy), _ink, .6, alpha: .35);
-        final m0 = f(-1.8, -4.4), m1 = f(0, -5.2), m2 = f(1.8, -4.4);
-        stroke(Path()..moveTo(m0.dx, m0.dy)..quadraticBezierTo(m1.dx, m1.dy, m2.dx, m2.dy), _lip, .8);
-        return;
-      }
-      final hf = Offset(-hu.dy, hu.dx) * face; // hacia donde mira
-      Offset h(double x, double y) => hd + hf * x + hu * y;
-      begin();
-      // De perfil: nuca, coronilla, frente, nariz, labios, mentón y mandíbula
-      fill([h(-6.4, .5), h(-5.8, 4.6), h(-2.5, 7.6), h(1.5, 7.8), h(4.9, 5.6), h(6.1, 2.4), h(6.2, .8), h(7.8, -1.3), h(6.3, -2.2), h(6.4, -3.4), h(6.0, -4.2), h(6.1, -5.2), h(4.6, -7.0), h(1.6, -7.2), h(-1.6, -5.4), h(-4.4, -4.6), h(-6.0, -2.6)], _C.skin);
-      // Pelo: casquete por arriba y detrás, con patilla
-      fill([h(-6.8, -1.4), h(-6.6, 3.6), h(-4.4, 7.4), h(-.4, 8.9), h(3.6, 8.4), h(6.3, 5.8), h(6.2, 4.1), h(3.0, 4.7), h(.6, 3.4), h(.4, 1.0), h(-1.2, .4), h(-3.3, 1.0), h(-4.6, -2.0)], _C.hair);
-      end();
-      // Oreja
-      final ear = h(-1.0, -.2);
-      c.save();
-      c.translate(ear.dx, ear.dy);
-      c.rotate(math.atan2(hu.dy, hu.dx) + math.pi / 2);
-      final er = Rect.fromCenter(center: Offset.zero, width: 2.8, height: 4.2);
-      c.drawOval(er, Paint()..color = _C.skinShade);
-      c.drawOval(er, outline);
-      c.restore();
-      // Ojo y ceja
-      final e0 = h(3.4, .9), e1 = h(4.4, 1.5), e2 = h(5.3, .9), e3 = h(4.4, .4);
-      c.drawPath(
-          Path()
-            ..moveTo(e0.dx, e0.dy)
-            ..quadraticBezierTo(e1.dx, e1.dy, e2.dx, e2.dy)
-            ..quadraticBezierTo(e3.dx, e3.dy, e0.dx, e0.dy)
-            ..close(),
-          Paint()..color = _white);
-      c.drawCircle(h(4.6, .9), .55, Paint()..color = _C.eye);
-      final b0 = h(3.0, 2.4), b1 = h(4.4, 3.0), b2 = h(5.8, 2.3);
-      stroke(Path()..moveTo(b0.dx, b0.dy)..quadraticBezierTo(b1.dx, b1.dy, b2.dx, b2.dy), _C.hair, .9);
-      // Boca
-      final m0 = h(5.0, -3.7), m1 = h(6.2, -3.6);
-      stroke(Path()..moveTo(m0.dx, m0.dy)..lineTo(m1.dx, m1.dy), _lip, .7);
-    }
-
-    // Orden: lejanos, tronco, cabeza, cercanos
     if (!front) {
       leg(p['k2']!, p['f2']!, true);
       arm(p['e2']!, p['h2']!, true);
@@ -557,10 +300,25 @@ class FigurePainter extends CustomPainter {
       leg(p['k2']!, p['f2']!, false);
       leg(p['k1']!, p['f1']!, false);
     }
-    torso();
-    head();
+    final tw = front ? 10.5 : 8.2, hw = front ? 8.6 : 7.4;
+    _capsule(c, shoulder, hip, tw, hw, _C.shirt);
+    _capsule(c, Offset.lerp(shoulder, hip, .86)!, hip, hw + .3, hw + .1, _C.shorts);
+    final up = _unit(head - neck);
+    _capsule(c, neck, neck + up * 6, 3.3, 3.1, _C.skinShade);
+    if (!front) leg(p['k1']!, p['f1']!, false);
+    final fw = front ? Offset.zero : _perp(up) * face;
+    c.drawCircle(head, 8.4, Paint()..color = _C.skin);
+    c.drawCircle(head + fw * -1.8 + up * 1.9, 8.2, Paint()..color = _C.hair);
+    c.drawCircle(head + fw * 1.6 + up * -1.1, 7.2, Paint()..color = _C.skin);
+    if (front) {
+      final side = _perp(up);
+      c.drawCircle(head + side * 2.8 + up * -.5, 1.05, Paint()..color = _C.eye);
+      c.drawCircle(head + side * -2.8 + up * -.5, 1.05, Paint()..color = _C.eye);
+    } else {
+      c.drawCircle(head + fw * -.6, 1.9, Paint()..color = _C.skinShade);
+      c.drawCircle(head + fw * 4.9 + up * .4, 1.1, Paint()..color = _C.eye);
+    }
     if (!front) {
-      leg(p['k1']!, p['f1']!, false);
       arm(p['e1']!, p['h1']!, false);
     } else {
       arm(p['e1']!, p['h1']!, false);
@@ -585,8 +343,11 @@ bool hasMedia(String id, {bool img = false}) => img || Figure.all.containsKey(id
 /// Imagen del ejercicio: alterna la foto de inicio y la final, o anima la figura.
 /// Un toque la pausa.
 class ExerciseMedia extends StatefulWidget {
-  const ExerciseMedia({super.key, required this.id, this.img = false, this.pattern = '', this.compact = false, this.showTag = true});
+  const ExerciseMedia({super.key, required this.id, this.img = false, this.pattern = '', this.compact = false, this.showTag = true, this.threeD = true});
   final String id;
+
+  /// Maniquí 3D en las animaciones grandes (las miniaturas se quedan en 2D).
+  final bool threeD;
   final bool img;
   final String pattern;
   final bool compact;
@@ -600,6 +361,9 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(days: 1));
   bool _paused = false;
   double _base = 0;
+  bool _ready3d = false;
+
+  bool get _use3d => widget.threeD && !widget.compact && !_Fig3D.failed && WebViewPlatform.instance != null;
 
   Figure? get _fig => widget.img ? null : Figure.all[widget.id];
 
@@ -669,10 +433,21 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
       child = Container(
         color: const Color(0xFF151A24),
         child: Stack(fit: StackFit.expand, children: [
-          AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => CustomPaint(painter: FigurePainter(f, _paused ? _base : _time)),
-          ),
+          // La figura 2D se ve mientras carga el 3D, o si el teléfono no puede con él
+          if (!_ready3d || !_use3d)
+            AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => CustomPaint(painter: FigurePainter(f, _paused ? _base : _time)),
+            ),
+          if (_use3d)
+            IgnorePointer(
+              child: _Fig3D(
+                id: widget.id,
+                paused: _paused,
+                onReady: () => setState(() => _ready3d = true),
+                onFail: () => setState(() => _ready3d = false),
+              ),
+            ),
           if (widget.showTag && !widget.compact && f.label.isNotEmpty) _tag(f.label),
           if (_paused && !widget.compact) const Center(child: Icon(Icons.pause_circle, color: Colors.white70, size: 44)),
         ]),
@@ -694,6 +469,51 @@ class _ExerciseMediaState extends State<ExerciseMedia> with SingleTickerProvider
       ),
     );
   }
+}
+
+/// Maniquí 3D (assets/fig3d, el mismo de la web) en una vista web transparente.
+class _Fig3D extends StatefulWidget {
+  const _Fig3D({required this.id, required this.paused, required this.onReady, required this.onFail});
+  final String id;
+  final bool paused;
+  final VoidCallback onReady, onFail;
+
+  /// Si el 3D falla una vez (sin WebGL), no se vuelve a intentar.
+  static bool failed = false;
+
+  @override
+  State<_Fig3D> createState() => _Fig3DState();
+}
+
+class _Fig3DState extends State<_Fig3D> {
+  late final WebViewController _web = WebViewController()
+    ..setJavaScriptMode(JavaScriptMode.unrestricted)
+    ..setBackgroundColor(Colors.transparent)
+    ..addJavaScriptChannel('Fig3D', onMessageReceived: (m) {
+      if (!mounted) return;
+      if (m.message == 'ok') widget.onReady();
+      if (m.message == 'fail') {
+        _Fig3D.failed = true;
+        widget.onFail();
+      }
+    })
+    ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) => _show()))
+    ..loadFlutterAsset('assets/fig3d/index.html');
+
+  void _show() => _web.runJavaScript('window.show && show(${jsonEncode(widget.id)}, 0); window.setPaused && setPaused(${widget.paused});');
+
+  @override
+  void didUpdateWidget(_Fig3D old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) {
+      _show();
+    } else if (old.paused != widget.paused) {
+      _web.runJavaScript('window.setPaused && setPaused(${widget.paused});');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => WebViewWidget(controller: _web);
 }
 
 /// Fila con muesca del ejercicio (calentamiento y estiramientos).
@@ -731,7 +551,7 @@ class MoveTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 96, child: ExerciseMedia(id: id ?? '', img: ex?.img == true, showTag: false)),
+        SizedBox(width: 96, child: ExerciseMedia(id: id ?? '', img: ex?.img == true, showTag: false, threeD: false)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

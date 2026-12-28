@@ -17,6 +17,11 @@ fs.writeFileSync(path.join(OUT, 'assets', 'data', 'exercises.json'), JSON.string
 const FIG = require(path.join(WEB, 'js', 'figures.js'));
 fs.writeFileSync(path.join(OUT, 'assets', 'data', 'figures.json'), JSON.stringify(Object.fromEntries(FIG.ids.map((id) => [id, FIG.data(id)]))));
 
+// 1b') Maniquí 3D: figures.js tal cual (assets/fig3d). El bundle fig3d.js se genera aparte desde src3d/
+// con esbuild en formato iife (--format=iife --global-name=FIG3D), porque la vista web no carga módulos ES desde archivos.
+fs.mkdirSync(path.join(OUT, 'assets', 'fig3d'), { recursive: true });
+fs.copyFileSync(path.join(WEB, 'js', 'figures.js'), path.join(OUT, 'assets', 'fig3d', 'figures.js'));
+
 // 1c) Pitido del temporizador de descanso: dos tonos de 880 Hz (WAV de 16 bits)
 {
   const rate = 22050, tone = 0.2, gap = 0.05, n = Math.round(rate * (tone * 2 + gap));
