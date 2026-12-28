@@ -1,4 +1,18 @@
-# Mi Rutina 💪
+# Forja 🔥
+
+**Forja** es la app de Android (antes *Mi Rutina*). El código de la app está en [`forja/`](forja/).
+
+## Instalar en Android
+
+Descarga el APK de la versión más reciente en
+**[Releases](https://github.com/emptystill/forja/releases/latest)** y ábrelo en el teléfono.
+
+Si usabas la versión web: en ella ve a Progreso → Guardar copia. Luego abre Forja y toca
+*"Ya usaba Mi Rutina: restaurar mi copia"*.
+
+---
+
+## Versión web (Mi Rutina, ya no se usa)
 
 App gratuita para el celular que genera rutinas de gimnasio y un plan de nutrición según tu altura, peso, edad, sexo, objetivo, experiencia, equipo disponible y lesiones.
 
@@ -31,7 +45,7 @@ Abre http://localhost:8000 en el navegador.
 
 ## Dónde está publicada
 
-**https://emptystill.github.io/mi-rutina/**
+**https://emptystill.github.io/forja/**
 
 La publica GitHub Pages automáticamente: cada cambio que se sube a la rama `main`
 ejecuta `build.py` (ver `.github/workflows/publicar.yml`) y publica la carpeta resultante.
