@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'logic/plan.dart';
+import 'state/drive_backup.dart';
 import 'state/store.dart';
 import 'state/updater.dart';
 import 'ui/common.dart';
@@ -182,6 +183,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     // Al abrir la app, mira en GitHub si hay una versión nueva (sin avisar si no hay conexión)
+    DriveBackup.instance.auto(store);
     Updater.instance.check(quiet: true).then((_) {
       final v = Updater.instance.available;
       if (v != null && mounted) toast(context, '🔄 Hay una versión nueva de Forja (${v.version}). Mírala en Perfil.');

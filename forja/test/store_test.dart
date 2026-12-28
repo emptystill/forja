@@ -96,6 +96,20 @@ void main() {
     }
   });
 
+  test('la conexión con Drive no viaja en la copia y sobrevive a restaurar', () async {
+    final s = await open();
+    s.saveProfile(profile);
+    s.s['drive'] = {'email': 'yo@ejemplo.com', 'folder': 'abc', 'last': 1};
+    final json = await s.exportJson();
+    expect(json.contains('ejemplo.com'), isFalse);
+    expect(s.s['drive'], isNotNull, reason: 'exportar no debe desconectar');
+    final b = Store.parseBackup(json)!;
+    b.state['drive'] = {'email': 'otra@ejemplo.com'};
+    await s.restore(b);
+    expect((s.s['drive'] as Map)['email'], 'yo@ejemplo.com');
+    await s.flush();
+  });
+
   test('restaura una copia de la versión web de Mi Rutina', () async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final web = {

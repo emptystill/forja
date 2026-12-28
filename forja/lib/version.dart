@@ -1,2 +1,2 @@
 /// Versión de Forja (se mantiene igual que la de pubspec.yaml).
-const kVersion = '1.2.0';
+const kVersion = '1.3.0';

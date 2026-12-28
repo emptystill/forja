@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../logic/plan.dart';
 import '../logic/training.dart';
+import '../state/drive_backup.dart';
 import '../state/store.dart';
 import '../state/updater.dart';
 import '../version.dart';
@@ -53,6 +54,12 @@ class Backup {
       if (context.mounted) toast(context, 'El archivo no es una copia válida');
       return false;
     }
+    if (!context.mounted) return false;
+    return restoreText(context, store, text);
+  }
+
+  /// Pide confirmación y aplica una copia (de un archivo o de Drive).
+  static Future<bool> restoreText(BuildContext context, Store store, String text) async {
     final b = Store.parseBackup(text);
     if (b == null) {
       if (context.mounted) toast(context, 'El archivo no es una copia válida');
@@ -131,6 +138,11 @@ class ProfileTab extends StatelessWidget {
             SizedBox(height: 12),
             GradButton(icon: Icons.save_alt, label: 'Guardar copia en el teléfono', onPressed: () => Backup.saveToPhone(context, store)),
             SizedBox(height: 8),
+            const SizedBox(height: 4),
+            DriveCard(store: store),
+            const SizedBox(height: 12),
+            Text('Otras formas', style: kMutedSmall),
+            const SizedBox(height: 6),
             Row(children: [
               Expanded(child: SoftButton(icon: Icons.share, label: 'Compartir', onPressed: () => Backup.share(context, store))),
               SizedBox(width: 8),
@@ -228,5 +240,120 @@ class UpdateCard extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Copias automáticas en Google Drive.
+class DriveCard extends StatelessWidget {
+  const DriveCard({super.key, required this.store});
+  final Store store;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DriveBackup.instance;
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) {
+        final on = d.connected(store);
+        final last = d.lastTs(store);
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: kSurface2, borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.add_to_drive, color: kAccent),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Google Drive', style: kH3)),
+              if (d.busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            ]),
+            const SizedBox(height: 6),
+            if (!on) ...[
+              RichB('Forja guarda una copia en tu Drive <b>después de cada entrenamiento</b>, con fotos incluidas. Solo ve su propia carpeta, nada más de tu Drive.'),
+              const SizedBox(height: 10),
+              SoftButton(icon: Icons.link, label: 'Conectar con Google Drive', onPressed: d.busy ? null : () => _connect(context)),
+            ] else ...[
+              Text(d.email(store)?.isNotEmpty == true ? 'Conectado: ${d.email(store)}' : 'Conectado', style: kSmall),
+              Text(
+                last != null ? '✓ Última copia en Drive: ${fmtDate(tsIso(last))} · ${_hhmm(last)}' : 'Aún no hay copias en Drive.',
+                style: TextStyle(color: last != null ? kOk : kMuted, fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              if (d.needsReconnect)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('Google pide confirmar el permiso otra vez: toca "Guardar ahora".', style: TextStyle(color: kWarn, fontSize: 13)),
+                ),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: SoftButton(
+                    icon: Icons.cloud_upload_outlined,
+                    label: 'Guardar ahora',
+                    onPressed: d.busy
+                        ? null
+                        : () async {
+                            final ok = await d.backupNow(store);
+                            if (context.mounted) toast(context, ok ? '☁️ Copia guardada en Drive' : (d.error ?? 'No se pudo guardar'));
+                          },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: SoftButton(icon: Icons.cloud_download_outlined, label: 'Restaurar', onPressed: d.busy ? null : () => _restore(context))),
+              ]),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: d.busy ? null : () => _disconnect(context), child: Text('Desconectar', style: TextStyle(color: kMuted))),
+              ),
+            ],
+            if (d.error != null) Text(d.error!, style: TextStyle(color: kWarn, fontSize: 13)),
+          ]),
+        );
+      },
+    );
+  }
+
+  static String _hhmm(int ts) {
+    final t = DateTime.fromMillisecondsSinceEpoch(ts);
+    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _connect(BuildContext context) async {
+    final ok = await DriveBackup.instance.connect(store);
+    if (context.mounted && ok) toast(context, '☁️ Conectado. Ya hay una copia en tu Drive.');
+  }
+
+  Future<void> _disconnect(BuildContext context) async {
+    if (!await confirm(context, '¿Desconectar Google Drive? Las copias que ya están en tu Drive no se borran.', ok: 'Desconectar')) return;
+    await DriveBackup.instance.disconnect(store);
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    final files = await DriveBackup.instance.list(store);
+    if (files == null || !context.mounted) return;
+    if (files.isEmpty) {
+      toast(context, 'Aún no hay copias en la carpeta de Drive');
+      return;
+    }
+    final pick = await showModalBottomSheet<DriveFile>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('Elige la copia', style: kH3)),
+          for (final f in files)
+            ListTile(
+              leading: Icon(Icons.description_outlined, color: kAccent),
+              title: Text(f.created != null ? '${fmtDate(isoOf(f.created!))} · ${_hhmm(f.created!.millisecondsSinceEpoch)}' : f.name),
+              subtitle: Text('${(f.size / 1048576).toStringAsFixed(1)} MB', style: kMutedSmall),
+              onTap: () => Navigator.pop(c, f),
+            ),
+        ]),
+      ),
+    );
+    if (pick == null) return;
+    final text = await DriveBackup.instance.download(pick);
+    if (text == null || !context.mounted) return;
+    await Backup.restoreText(context, store, text);
   }
 }
